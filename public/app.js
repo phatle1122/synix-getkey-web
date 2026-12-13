@@ -45,8 +45,6 @@
   }
 
   const gameDD = setupDropdown("gameDropdown", "gameTrigger", "gameMenu");
-  const durDD = setupDropdown("durationDropdown", "durationTrigger", "durationMenu");
-  const tierDD = setupDropdown("tierDropdown", "tierTrigger", "tierMenu");
 
   document.addEventListener("click", () => {
     document.querySelectorAll(".custom-select.open").forEach((el) => el.classList.remove("open"));
@@ -69,50 +67,13 @@
   function selectGame(g) {
     state.selectedGame = g;
     document.getElementById("gameSelectedText").textContent = g.name;
-    const devInput = document.getElementById("deviceInput");
-    devInput.max = g.maxDevicesAllowed || 2;
-    if (Number(devInput.value) > Number(devInput.max)) devInput.value = devInput.max;
-
-    state.selectedDuration = (g.durations && g.durations[0]?.label) || "24 Hours";
-    state.selectedTier = (g.tiers && g.tiers[0]) || "VIP";
+    document.getElementById("deviceInput").value = 1;
+    state.selectedDuration = "24 Hours";
+    state.selectedTier = "VIP";
+    document.getElementById("durationSelectedText").textContent = state.selectedDuration;
+    document.getElementById("tierSelectedText").textContent = state.selectedTier;
 
     renderGames();
-    renderDurations();
-    renderTiers();
-  }
-
-  function renderDurations() {
-    const durs = state.selectedGame?.durations || [{ label: "24 Hours", hours: 24 }];
-    document.getElementById("durationSelectedText").textContent = state.selectedDuration;
-    durDD.menu.innerHTML = "";
-    durs.forEach((d) => {
-      const item = document.createElement("div");
-      item.className = "select-option" + (state.selectedDuration === d.label ? " selected" : "");
-      item.innerHTML = `<span>${d.label}</span><span>${state.selectedDuration === d.label ? "✓" : ""}</span>`;
-      item.addEventListener("click", () => {
-        state.selectedDuration = d.label;
-        renderDurations();
-        durDD.close();
-      });
-      durDD.menu.appendChild(item);
-    });
-  }
-
-  function renderTiers() {
-    const tiers = state.selectedGame?.tiers || ["VIP"];
-    document.getElementById("tierSelectedText").textContent = state.selectedTier;
-    tierDD.menu.innerHTML = "";
-    tiers.forEach((t) => {
-      const item = document.createElement("div");
-      item.className = "select-option" + (state.selectedTier === t ? " selected" : "");
-      item.innerHTML = `<span>${t}</span><span>${state.selectedTier === t ? "✓" : ""}</span>`;
-      item.addEventListener("click", () => {
-        state.selectedTier = t;
-        renderTiers();
-        tierDD.close();
-      });
-      tierDD.menu.appendChild(item);
-    });
   }
 
   async function triggerGetKeyFlow(providerOverrideId) {
@@ -185,6 +146,9 @@
     document.getElementById("pubName").textContent = data.publisher.name || "SYNIX";
     if (data.publisher.avatar) document.getElementById("pubAvatar").src = data.publisher.avatar;
     if (data.publisher.telegramUrl) document.getElementById("btnTele").href = data.publisher.telegramUrl;
+    if (data.publisher.discordUrl && document.getElementById("btnDiscord")) {
+      document.getElementById("btnDiscord").href = data.publisher.discordUrl;
+    }
 
     state.games = data.games || [];
     state.providers = data.providers || [];
@@ -299,17 +263,6 @@
   document.getElementById("startKeyBtn").addEventListener("click", () => {
     triggerGetKeyFlow(state.selectedProviderId);
   });
-
-  const devInputEl = document.getElementById("deviceInput");
-  const clampDevices = (nextVal) => {
-    const min = Number(devInputEl.min || 1);
-    const max = Number(devInputEl.max || 2);
-    const val = Math.max(min, Math.min(max, Number(nextVal) || min));
-    devInputEl.value = val;
-  };
-  document.getElementById("devDecBtn")?.addEventListener("click", () => clampDevices(Number(devInputEl.value) - 1));
-  document.getElementById("devIncBtn")?.addEventListener("click", () => clampDevices(Number(devInputEl.value) + 1));
-  devInputEl.addEventListener("change", () => clampDevices(devInputEl.value));
 
   // Modal handlers
   const modal = document.getElementById("apkModal");

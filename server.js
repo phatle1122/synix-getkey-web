@@ -47,6 +47,7 @@ const DEFAULT_DB = {
       name: "SYNIX",
       avatar: "/assets/logo.png",
       telegramUrl: "https://t.me/lisdexdevprime",
+      discordUrl: "https://discord.gg/umNE9S9q7V",
       adminUrl: "/admin",
       apkPortalTitle: "Kho Tải ApkMod & Kernel Root Chính Thức"
     },
@@ -55,6 +56,7 @@ const DEFAULT_DB = {
       name: "YURI",
       avatar: "/assets/logo.png",
       telegramUrl: "https://t.me/lisdexdevprime",
+      discordUrl: "https://discord.gg/umNE9S9q7V",
       adminUrl: "/admin",
       apkPortalTitle: "Kho Tải Tất Cả ApkMod"
     }
@@ -67,11 +69,11 @@ const DEFAULT_DB = {
       keyPrefix: "SYNIX",
       Publisher: "all",
       enabled: true,
-      maxDevicesAllowed: 2,
+      maxDevicesAllowed: 1,
       durations: [
         { label: "24 Hours", hours: 24 }
       ],
-      tiers: ["VIP", "PREMIUM"]
+      tiers: ["VIP"]
     },
     {
       id: "synix-pc-panel",
@@ -93,11 +95,11 @@ const DEFAULT_DB = {
       keyPrefix: "SYNIX",
       Publisher: "all",
       enabled: true,
-      maxDevicesAllowed: 2,
+      maxDevicesAllowed: 1,
       durations: [
         { label: "24 Hours", hours: 24 }
       ],
-      tiers: ["VIP", "FREE"]
+      tiers: ["VIP"]
     }
   ],
   providers: [
@@ -137,7 +139,7 @@ const DEFAULT_DB = {
       title: "SYNIX PC PANEL + BYPASS EMULATOR",
       subtitle: "BlueStacks / MSI App Player • Windows 10/11 x64",
       tag: "PC PANEL",
-      url: "https://discord.gg/synix"
+      url: "https://discord.gg/umNE9S9q7V"
     }
   ],
   sessions: {},
@@ -838,6 +840,7 @@ const server = http.createServer(async (req, res) => {
             name: rawPub.name,
             avatar: rawPub.avatar,
             telegramUrl: rawPub.telegramUrl,
+            discordUrl: rawPub.discordUrl || "https://discord.gg/umNE9S9q7V",
             apkPortalTitle: rawPub.apkPortalTitle
           }
         : null;
@@ -891,9 +894,9 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      const devices = Math.max(1, Math.min(Number(game.maxDevicesAllowed || 2), Number(body.devices || 1)));
-      const durObj = game.durations.find((d) => d.label === body.duration) || game.durations[0];
-      const tier = game.tiers.includes(body.tier) ? body.tier : game.tiers[0];
+      const devices = 1;
+      const durObj = { label: "24 Hours", hours: 24 };
+      const tier = "VIP";
       const requiredSteps = Math.max(1, Number(provider.requiredSteps || db.requiredLinksCount || 2));
 
       const sid = crypto.randomBytes(12).toString("hex");
