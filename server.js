@@ -442,8 +442,10 @@ async function synixRemoteLoginAndDiscover() {
   });
   const decodedHtml = deobfuscateSynixJs(dashResp.text);
   const endpointMatches = [
-    ...decodedHtml.matchAll(/((?:license_api|api)\.php\?action=[a-zA-Z0-9_:-]+)/g)
-  ].map((m) => m[1]);
+    ...[...decodedHtml.matchAll(/((?:license_api|api)\.php\?action=[a-zA-Z0-9_:-]+)/g)].map((m) => m[1]),
+    ...[...decodedHtml.matchAll(/\brequest\(\s*['"]([a-zA-Z0-9_:-]+)['"]/g)].map((m) => `license_api.php?action=${m[1]}`),
+    ...[...decodedHtml.matchAll(/\bapiReq\(\s*['"]([a-zA-Z0-9_:-]+)['"]/g)].map((m) => `api.php?action=${m[1]}`)
+  ];
   const uniqueActions = [...new Set(endpointMatches)];
 
   cfg.sessionCookie = cookie;
@@ -518,9 +520,9 @@ async function createKeyOnSynixRemote(sess) {
     }
   }
   for (const fallbackAct of [
+    "license_api.php?action=generate",
     "license_api.php?action=create_key",
     "license_api.php?action=create",
-    "license_api.php?action=generate",
     "license_api.php?action=create_license",
     "api.php?action=create_key",
     "api.php?action=create_keys",
@@ -530,6 +532,19 @@ async function createKeyOnSynixRemote(sess) {
     const full = `${baseUrl}/${fallbackAct}`;
     if (!createCandidates.includes(full)) createCandidates.push(full);
   }
+  const genIdx = createCandidates.indexOf(`${baseUrl}/license_api.php?action=generate`);
+  if (genIdx > 0 && !cfg.customCreateUrl) {
+    createCandidates.splice(genIdx, 1);
+    createCandidates.unshift(`${baseUrl}/license_api.php?action=generate`);
+  }
+
+  const exactGeneratePayload = {
+    app_id: appId,
+    days,
+    quantity: 1,
+    max_devices: maxDevices,
+    prefix: sess.keyPrefix || "SYNIX"
+  };
 
   const payloadObj = {
     app_id: appId,
@@ -566,17 +581,23 @@ async function createKeyOnSynixRemote(sess) {
     const errors = [];
 
     for (const ep of createCandidates) {
-      // Try JSON first on license_api.php, form-urlencoded first on api.php
+      // Try exact synixcheats.click JSON schema first on license_api.php?action=generate
       const isApiPhp = ep.includes("/api.php");
-      const attempts = isApiPhp
+      const isExactGen = ep.includes("action=generate");
+      const attempts = isExactGen
         ? [
-            { ct: "application/x-www-form-urlencoded", body: new URLSearchParams(payloadObj).toString() },
+            { ct: "application/json", body: JSON.stringify(exactGeneratePayload) },
             { ct: "application/json", body: JSON.stringify(payloadObj) }
           ]
-        : [
-            { ct: "application/json", body: JSON.stringify(payloadObj) },
-            { ct: "application/x-www-form-urlencoded", body: new URLSearchParams(payloadObj).toString() }
-          ];
+        : isApiPhp
+          ? [
+              { ct: "application/x-www-form-urlencoded", body: new URLSearchParams(payloadObj).toString() },
+              { ct: "application/json", body: JSON.stringify(payloadObj) }
+            ]
+          : [
+              { ct: "application/json", body: JSON.stringify(payloadObj) },
+              { ct: "application/x-www-form-urlencoded", body: new URLSearchParams(payloadObj).toString() }
+            ];
 
       for (const att of attempts) {
         const resp = await httpRawRequest(ep, {
