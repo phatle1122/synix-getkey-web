@@ -22,7 +22,7 @@ function hashPassword(pw, salt = "synix_salt_v1") {
 }
 
 const DEFAULT_DB = {
-  secret: crypto.randomBytes(32).toString("hex"),
+  secret: process.env.SYNIX_SECRET || crypto.randomBytes(32).toString("hex"),
   adminUser: "admin",
   adminPassHash: hashPassword(process.env.ADMIN_PASSWORD || "synix123"),
   requiredLinksCount: 2,
@@ -169,6 +169,9 @@ function loadDb() {
     if (process.env.ADMIN_PASSWORD) {
       merged.adminPassHash = hashPassword(process.env.ADMIN_PASSWORD);
     }
+    if (process.env.SYNIX_SECRET) {
+      merged.secret = process.env.SYNIX_SECRET;
+    }
     return merged;
   } catch {
     return structuredClone(DEFAULT_DB);
@@ -185,6 +188,116 @@ function saveDb() {
 const adminTokens = new Map();
 const adminLoginFailures = new Map();
 const pendingUploads = new Map();
+const rateBuckets = new Map();
+const bannedIps = new Map();
+
+function safeEqualStr(a, b) {
+  const ba = Buffer.from(String(a || ""), "utf8");
+  const bb = Buffer.from(String(b || ""), "utf8");
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
+function getSecurityHeaders(req, isHtml = false) {
+  const headers = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=(), payment=()",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  };
+  if (req && (req.headers["x-forwarded-proto"] === "https" || req.socket?.encrypted)) {
+    headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+  }
+  if (isHtml) {
+    headers["Content-Security-Policy"] =
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  }
+  return headers;
+}
+
+function checkRateLimit(ip, bucket, limit, windowMs, banThreshold = 0, banMs = 5 * 60 * 1000) {
+  const now = Date.now();
+  const banUntil = bannedIps.get(ip) || 0;
+  if (banUntil > now) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((banUntil - now) / 1000)) };
+  }
+  const key = `${bucket}:${ip}`;
+  let entry = rateBuckets.get(key);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 1, resetAt: now + windowMs };
+    rateBuckets.set(key, entry);
+  } else {
+    entry.count += 1;
+  }
+  if (banThreshold > 0 && entry.count >= banThreshold) {
+    bannedIps.set(ip, now + banMs);
+    return { allowed: false, retryAfterSec: Math.ceil(banMs / 1000) };
+  }
+  if (entry.count > limit) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function verifySameOrigin(req) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  if (!host) return true;
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      if (new URL(origin).host.toLowerCase() !== host) return false;
+    } catch {
+      return false;
+    }
+  }
+  const referer = req.headers.referer;
+  if (referer) {
+    try {
+      if (new URL(referer).host.toLowerCase() !== host) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function mintPortalToken(req, ip) {
+  const ts = Date.now();
+  const nonce = crypto.randomBytes(8).toString("hex");
+  const uaHash = crypto.createHash("sha256").update(String(req.headers["user-agent"] || "")).digest("hex").slice(0, 12);
+  const payload = `${ts}.${nonce}.${uaHash}`;
+  const sig = signToken(`portal:${ip}:${payload}`);
+  return `${payload}.${sig}`;
+}
+
+function verifyPortalToken(req, ip, tok) {
+  const parts = String(tok || "").split(".");
+  if (parts.length !== 4) return false;
+  const [tsStr, nonce, uaHash, sig] = parts;
+  const ts = Number(tsStr);
+  if (!Number.isFinite(ts) || Date.now() - ts > 6 * 3600 * 1000 || ts > Date.now() + 60000) return false;
+  const expectedUa = crypto.createHash("sha256").update(String(req.headers["user-agent"] || "")).digest("hex").slice(0, 12);
+  if (!safeEqualStr(uaHash, expectedUa)) return false;
+  const expectedSig = signToken(`portal:${ip}:${tsStr}.${nonce}.${uaHash}`);
+  return safeEqualStr(sig, expectedSig);
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of rateBuckets.entries()) {
+    if (v.resetAt <= now) rateBuckets.delete(k);
+  }
+  for (const [ip, until] of bannedIps.entries()) {
+    if (until <= now) bannedIps.delete(ip);
+  }
+  for (const [t, exp] of adminTokens.entries()) {
+    if (exp <= now) adminTokens.delete(t);
+  }
+  for (const [ip, st] of adminLoginFailures.entries()) {
+    if (st.blockedUntil && st.blockedUntil <= now) adminLoginFailures.delete(ip);
+  }
+}, 60 * 1000).unref();
 
 function sanitizeFileName(name) {
   const base = path.basename(String(name || "file.bin")).replace(/[^\w.\-()+\s\u00C0-\u1EF9]/g, "_").trim();
@@ -241,22 +354,26 @@ function incrementQuota(ip, providerId) {
   db.quotas[day][ip][providerId] = (db.quotas[day][ip][providerId] || 0) + 1;
 }
 
-function sendJson(res, status, obj) {
+function sendJson(res, status, obj, req = null, extraHeaders = {}) {
   const body = JSON.stringify(obj);
-  res.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store"
-  });
+  res.writeHead(status, Object.assign(
+    {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    },
+    getSecurityHeaders(req, false),
+    extraHeaders
+  ));
   res.end(body);
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 65536) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let sz = 0;
     req.on("data", (c) => {
       sz += c.length;
-      if (sz > 4 * 1024 * 1024) {
+      if (sz > maxBytes) {
         reject(new Error("Payload too large"));
         req.destroy();
         return;
@@ -704,58 +821,92 @@ const MIME = {
   ".json": "application/json; charset=utf-8"
 };
 
-function serveFile(res, filePath) {
+function serveFile(res, filePath, req = null) {
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.writeHead(404, Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, getSecurityHeaders(req, false)));
     res.end("Not Found");
     return;
   }
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, {
-    "Content-Type": MIME[ext] || "application/octet-stream",
-    "Cache-Control": ext === ".png" || ext === ".svg" ? "public, max-age=3600" : "no-cache"
-  });
+  res.writeHead(200, Object.assign(
+    {
+      "Content-Type": MIME[ext] || "application/octet-stream",
+      "Cache-Control": ext === ".png" || ext === ".svg" ? "public, max-age=3600" : "no-cache"
+    },
+    getSecurityHeaders(req, ext === ".html")
+  ));
   fs.createReadStream(filePath).pipe(res);
 }
 
 function pruneSessions() {
   const now = Date.now();
-  for (const [sid, s] of Object.entries(db.sessions)) {
-    if (now - s.createdAt > 6 * 3600 * 1000 && !s.issuedKey) {
+  const entries = Object.entries(db.sessions);
+  for (const [sid, s] of entries) {
+    if (!s.issuedKey && now - s.createdAt > 2 * 3600 * 1000) {
+      delete db.sessions[sid];
+    } else if (s.issuedKey && now - s.createdAt > 48 * 3600 * 1000) {
       delete db.sessions[sid];
     }
+  }
+  const remaining = Object.entries(db.sessions);
+  if (remaining.length > 1500) {
+    remaining.sort((a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0));
+    const toDrop = remaining.length - 1500;
+    for (let i = 0; i < toDrop; i++) delete db.sessions[remaining[i][0]];
   }
 }
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (!["GET", "HEAD", "POST"].includes(req.method)) {
+      return sendJson(res, 405, { ok: false, error: "Method Not Allowed" }, req);
+    }
+    if (!req.url || req.url.length > 2048 || req.url.includes("\0")) {
+      return sendJson(res, 414, { ok: false, error: "Invalid or oversized URL" }, req);
+    }
+
     const parsedUrl = new URL(req.url, getBaseUrl(req));
     const pathname = parsedUrl.pathname;
     const ip = getClientIp(req);
 
+    // Anti-DDoS global rate limit (skip for authenticated chunk upload streams)
+    const isAdminChunk = pathname === "/api/admin/uploads/chunk" && checkAdminAuth(req);
+    if (!isAdminChunk) {
+      const globalRl = checkRateLimit(ip, "global", 120, 60 * 1000, 260, 5 * 60 * 1000);
+      if (!globalRl.allowed) {
+        return sendJson(
+          res,
+          429,
+          { ok: false, error: "Quá nhiều yêu cầu từ IP của bạn. Vui lòng thử lại sau." },
+          req,
+          { "Retry-After": String(globalRl.retryAfterSec) }
+        );
+      }
+    }
+
     // 1. Root redirect -> /keys/free?admin=synix
     if (req.method === "GET" && pathname === "/") {
-      res.writeHead(302, { Location: "/keys/free?admin=synix" });
+      res.writeHead(302, Object.assign({ Location: "/keys/free?admin=synix" }, getSecurityHeaders(req, false)));
       res.end();
       return;
     }
 
     // 2. Main GetKey Portal UI (/keys/free)
     if (req.method === "GET" && (pathname === "/keys/free" || pathname === "/keys/free/")) {
-      serveFile(res, path.join(PUBLIC_DIR, "index.html"));
+      serveFile(res, path.join(PUBLIC_DIR, "index.html"), req);
       return;
     }
 
     // 3. Built-in Vượt Link Gate Page (/gate/:sid)
     if (req.method === "GET" && pathname.startsWith("/gate/")) {
-      serveFile(res, path.join(PUBLIC_DIR, "gate.html"));
+      serveFile(res, path.join(PUBLIC_DIR, "gate.html"), req);
       return;
     }
 
     // 4. Private Admin Dashboard UI
     if (req.method === "GET" && (pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`)) {
       res.setHeader("X-Robots-Tag", "noindex, nofollow");
-      serveFile(res, path.join(PUBLIC_DIR, "admin.html"));
+      serveFile(res, path.join(PUBLIC_DIR, "admin.html"), req);
       return;
     }
 
@@ -867,18 +1018,36 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         ok: true,
         requiredSteps,
+        portalToken: mintPortalToken(req, ip),
         publisher,
         games,
         providers,
         downloads: db.downloads
-      });
+      }, req);
       return;
     }
 
     // 6. Start Step 1/2 of GetKey Flow
     if (req.method === "POST" && pathname === "/api/keys/start") {
+      if (!verifySameOrigin(req)) {
+        return sendJson(res, 403, { ok: false, error: "Invalid request origin." }, req);
+      }
+      const startRl = checkRateLimit(ip, "keys_start", 8, 60 * 1000, 20, 5 * 60 * 1000);
+      if (!startRl.allowed) {
+        return sendJson(
+          res,
+          429,
+          { ok: false, error: "Thao tác quá nhanh. Vui lòng thử lại sau ít phút." },
+          req,
+          { "Retry-After": String(startRl.retryAfterSec) }
+        );
+      }
       pruneSessions();
       const body = await readBody(req);
+      const pTok = req.headers["x-portal-token"] || body.portalToken || "";
+      if (!verifyPortalToken(req, ip, pTok)) {
+        return sendJson(res, 403, { ok: false, error: "Phiên trang không hợp lệ hoặc đã hết hạn. Vui lòng tải lại trang." }, req);
+      }
       const adminSlug = String(body.admin || "synix").toLowerCase();
       const game = db.games.find((g) => g.id === body.gameId && g.enabled);
       if (!game) return sendJson(res, 400, { ok: false, error: "Game không hợp lệ hoặc đang tạm khóa." });
@@ -966,6 +1135,13 @@ const server = http.createServer(async (req, res) => {
 
     // 6c. Launch Step 2/2 Vượt Link
     if (req.method === "POST" && pathname === "/api/keys/next-step") {
+      if (!verifySameOrigin(req)) {
+        return sendJson(res, 403, { ok: false, error: "Invalid request origin." }, req);
+      }
+      const nextRl = checkRateLimit(ip, "keys_next", 10, 60 * 1000, 25, 5 * 60 * 1000);
+      if (!nextRl.allowed) {
+        return sendJson(res, 429, { ok: false, error: "Thao tác quá nhanh." }, req, { "Retry-After": String(nextRl.retryAfterSec) });
+      }
       const body = await readBody(req);
       const sid = String(body.sid || "");
       const sess = db.sessions[sid];
@@ -1039,6 +1215,10 @@ const server = http.createServer(async (req, res) => {
 
     // 8. Multi-Step Callback Handler (/keys/callback?sid=...&step=1|2&sig=...)
     if (req.method === "GET" && pathname === "/keys/callback") {
+      const cbRl = checkRateLimit(ip, "keys_cb", 20, 60 * 1000, 45, 5 * 60 * 1000);
+      if (!cbRl.allowed) {
+        return sendJson(res, 429, { ok: false, error: "Quá nhiều yêu cầu callback." }, req, { "Retry-After": String(cbRl.retryAfterSec) });
+      }
       const sid = parsedUrl.searchParams.get("sid") || "";
       const step = Number(parsedUrl.searchParams.get("step") || 1);
       const sig = parsedUrl.searchParams.get("sig") || "";
@@ -1056,7 +1236,7 @@ const server = http.createServer(async (req, res) => {
           ? signToken(`${sess.sid}:step1:${sess.step1Nonce}:${sess.createdAt}`)
           : signToken(`${sess.sid}:step2:${sess.step2Nonce}:${sess.createdAt}`);
 
-      if (sig !== expectedSig) {
+      if (!safeEqualStr(sig, expectedSig)) {
         res.writeHead(302, { Location: `/keys/free?admin=${sess.adminSlug}&err=${encodeURIComponent("Chữ ký bảo mật vượt link không hợp lệ (Anti-Bypass)!")}` });
         res.end();
         return;
@@ -1175,6 +1355,10 @@ const server = http.createServer(async (req, res) => {
 
     // 10. Local Fallback / Proxy License Verification Endpoint (/license_api.php)
     if (pathname === "/license_api.php" || pathname === "/api/v1/auth/verify") {
+      const verRl = checkRateLimit(ip, "verify_api", 45, 60 * 1000, 120, 5 * 60 * 1000);
+      if (!verRl.allowed) {
+        return sendJson(res, 429, { ok: false, valid: false, error: "rate_limited" }, req, { "Retry-After": String(verRl.retryAfterSec) });
+      }
       const body = req.method === "POST" ? await readBody(req) : {};
       const keyStr = String(body.license || body.key || parsedUrl.searchParams.get("license") || parsedUrl.searchParams.get("key") || "").trim();
       const hwid = String(body.hwid || body.device_id || parsedUrl.searchParams.get("hwid") || "DEFAULT-HWID").trim();
@@ -1220,14 +1404,21 @@ const server = http.createServer(async (req, res) => {
 
     // 11. Admin APIs
     if (req.method === "POST" && pathname === "/api/admin/login") {
+      if (!verifySameOrigin(req)) {
+        return sendJson(res, 403, { ok: false, error: "Invalid request origin." }, req);
+      }
+      const admRl = checkRateLimit(ip, "admin_login", 10, 60 * 1000, 20, 10 * 60 * 1000);
+      if (!admRl.allowed) {
+        return sendJson(res, 429, { ok: false, error: "Thử đăng nhập quá nhanh." }, req, { "Retry-After": String(admRl.retryAfterSec) });
+      }
       const now = Date.now();
       const failState = adminLoginFailures.get(ip);
       if (failState && failState.blockedUntil > now) {
-        return sendJson(res, 429, { ok: false, error: "Thử sai quá nhiều lần. Vui lòng chờ 10 phút." });
+        return sendJson(res, 429, { ok: false, error: "Thử sai quá nhiều lần. Vui lòng chờ 10 phút." }, req);
       }
       const body = await readBody(req);
       const pw = String(body.password || "");
-      if (hashPassword(pw) !== db.adminPassHash) {
+      if (!safeEqualStr(hashPassword(pw), db.adminPassHash)) {
         const nextCount = (failState?.count || 0) + 1;
         adminLoginFailures.set(ip, {
           count: nextCount,
@@ -1389,6 +1580,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && pathname === "/api/admin/uploads/chunk") {
+        req.setTimeout(300000);
         const uploadId = parsedUrl.searchParams.get("uploadId") || "";
         const offset = Number(parsedUrl.searchParams.get("offset") || 0);
         const up = pendingUploads.get(uploadId);
@@ -1512,7 +1704,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (req.method === "POST" && pathname === "/api/admin/save-config") {
-        const body = await readBody(req);
+        const body = await readBody(req, 2 * 1024 * 1024);
         if (body.publishers && typeof body.publishers === "object") db.publishers = body.publishers;
         if (Array.isArray(body.games)) db.games = body.games;
         if (Array.isArray(body.providers)) db.providers = body.providers;
@@ -1594,31 +1786,36 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // 12. Static assets inside public/ (never serve admin.html directly)
+    // 12. Static assets inside public/ (never serve admin.html or dotfiles directly)
     const relPath = pathname.replace(/^\/+/, "");
+    const hasDotSegment = relPath.split("/").some((seg) => seg.startsWith("."));
     const staticFile = path.resolve(PUBLIC_DIR, relPath);
     const adminHtmlPath = path.resolve(PUBLIC_DIR, "admin.html");
     if (
       relPath &&
+      !hasDotSegment &&
       staticFile.toLowerCase() !== adminHtmlPath.toLowerCase() &&
       staticFile.startsWith(PUBLIC_DIR + path.sep) &&
       fs.existsSync(staticFile) &&
       !fs.statSync(staticFile).isDirectory()
     ) {
-      serveFile(res, staticFile);
+      serveFile(res, staticFile, req);
       return;
     }
 
-    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.writeHead(404, Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, getSecurityHeaders(req, false)));
     res.end("404 Not Found");
   } catch (err) {
     console.error("Server error:", err);
-    sendJson(res, 500, { ok: false, error: "Lỗi máy chủ nội bộ: " + err.message });
+    sendJson(res, 500, { ok: false, error: "Lỗi máy chủ nội bộ: " + err.message }, req);
   }
 });
 
-server.requestTimeout = 0;
-server.keepAliveTimeout = 65000;
+server.headersTimeout = 15000;
+server.requestTimeout = 30000;
+server.keepAliveTimeout = 15000;
+server.maxHeadersCount = 64;
+server.maxRequestsPerSocket = 100;
 
 server.listen(PORT, () => {
   console.log(`[SYNIX PORTAL] Running on http://localhost:${PORT}/keys/free?admin=synix`);

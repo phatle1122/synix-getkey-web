@@ -9,6 +9,7 @@
     games: [],
     providers: [],
     downloads: [],
+    portalToken: "",
     selectedGame: null,
     selectedProviderId: null,
     selectedDuration: null,
@@ -91,14 +92,18 @@
       const devices = Number(document.getElementById("deviceInput").value || 1);
       const resp = await fetch("/api/keys/start", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Portal-Token": state.portalToken || ""
+        },
         body: JSON.stringify({
           admin: adminSlug,
           gameId: state.selectedGame.id,
           providerId: pid,
           devices,
           duration: state.selectedDuration,
-          tier: state.selectedTier
+          tier: state.selectedTier,
+          portalToken: state.portalToken || ""
         })
       });
       const data = await resp.json();
@@ -153,6 +158,7 @@
     state.games = data.games || [];
     state.providers = data.providers || [];
     state.downloads = data.downloads || [];
+    if (data.portalToken) state.portalToken = data.portalToken;
 
     if (state.games.length > 0) {
       selectGame(state.games[0]);
