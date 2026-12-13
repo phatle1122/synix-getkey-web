@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Trị Hệ Thống GetKey — Synix Cheats</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="stylesheet" href="/styles.css?v=4" />
+  <style>
+    .admin-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+    .admin-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .stat-card .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+    }
+    .stat-card .val {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--lime);
+      margin-top: 6px;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #10141a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #c6cedc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(169, 255, 73, 0.14);
+      border-color: var(--lime-border);
+      color: var(--lime);
+    }
+    .panel-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-sub);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-ok { background: rgba(169, 255, 73, 0.14); color: var(--lime); }
+    .badge-ban { background: rgba(255, 86, 102, 0.16); color: #ff808d; }
+    .mini-act {
+      background: #0d1117;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #d6dde8;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      margin-right: 4px;
+    }
+    .mini-act:hover { border-color: var(--lime); color: var(--lime); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .code-area {
+      width: 100%;
+      min-height: 240px;
+      background: #0a0d11;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 14px;
+      color: #d6f5b0;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      outline: none;
+    }
+    .drop-zone {
+      border: 2px dashed rgba(169, 255, 73, 0.35);
+      border-radius: 14px;
+      background: rgba(169, 255, 73, 0.04);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease;
+      margin-bottom: 16px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--lime);
+      background: rgba(169, 255, 73, 0.10);
+    }
+    .up-prog-wrap {
+      display: none;
+      background: #0b0f14;
+      border: 1px solid rgba(169, 255, 73, 0.3);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+    .up-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .up-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #88e636, #c2ff6e);
+      transition: width 0.18s linear;
+    }
+    @media (max-width: 760px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-backdrop"></div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" style="position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div class="portal-card" style="width:100%;max-width:400px;">
+      <div class="card-eyebrow">SYNIX CHEATS • ADMIN</div>
+      <h2 class="card-title">Đăng nhập Quản trị</h2>
+      <p class="card-subtitle">Nhập mật khẩu Admin (mặc định: <code>synix123</code>)</p>
+      <div id="loginErr" class="error-banner"></div>
+      <label class="field-label">MẬT KHẨU ADMIN</label>
+      <input id="adminPw" type="password" class="dark-input" placeholder="Nhập mật khẩu..." style="margin-bottom:16px;" />
+      <button id="loginBtn" type="button" class="cta-btn">Truy cập Dashboard →</button>
+      <a href="/keys/free?admin=synix" class="footer-pill" style="margin-top:10px;width:100%;">← Quay về trang GetKey</a>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashScreen" class="admin-wrap" style="display:none;">
+    <div class="admin-top">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="/assets/logo.png" alt="Logo" style="width:42px;height:42px;object-fit:contain;" />
+        <div>
+          <div class="card-eyebrow">SYNIX ADMIN PANEL</div>
+          <h1 style="font-size:22px;font-weight:800;">Quản lý Cổng GetKey & Vượt Link</h1>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a href="/keys/free?admin=synix" class="footer-pill" style="padding:0 14px;">← Về trang GetKey</a>
+        <button id="resetQuotasBtn" type="button" class="footer-pill" style="padding:0 14px;">Reset lượt vượt IP hôm nay</button>
+        <button id="logoutBtn" type="button" class="footer-pill" style="padding:0 14px;">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Tổng Key đã cấp</div><div id="stTotal" class="val">0</div></div>
+      <div class="stat-card"><div class="lbl">Key đang hoạt động</div><div id="stActive" class="val">0</div></div>
+      <div class="stat-card"><div class="lbl">Phiên vượt link</div><div id="stSess" class="val">0</div></div>
+      <div class="stat-card"><div class="lbl">Game đang mở</div><div id="stGames" class="val">0</div></div>
+    </div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="tabKeys">Danh sách Key & Tạo Key VIP</button>
+      <button class="tab-btn" data-tab="tabSynixAuth">Server Auth (synixcheats.click)</button>
+      <button class="tab-btn" data-tab="tabUploads">Upload File & ApkMod (Tối đa 10GB)</button>
+      <button class="tab-btn" data-tab="tabProviders">Kết nối API VuotLink.im</button>
+      <button class="tab-btn" data-tab="tabGames">Danh sách Game & ApkMod</button>
+    </div>
+
+    <!-- TAB SYNIX AUTH REMOTE SERVER -->
+    <div id="tabSynixAuth" class="tab-pane" style="display:none;">
+      <div class="panel-box" style="border-color: rgba(169,255,73,0.32);">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <div class="card-eyebrow">ĐẤU NỐI SERVER AUTH CHÍNH THỨC (SYNIXCHEATS.CLICK)</div>
+            <h3 style="font-size:18px;font-weight:800;margin-top:3px;">Tự động tạo key thực <code>SYNIX-XXXX-XXXX-XXXX</code> sau khi khách vượt đủ 2 link</h3>
+            <p class="card-subtitle" style="margin-bottom:0;">
+              Tương thích 100% với C# <code>KeyAuthApp.LicenseAsync("SYNIX-XXXX-XXXX-XXXX")</code> và Android APK (<code>appid: "synix-server"</code>, <code>ownerid: "synix-cheats"</code>).
+            </p>
+          </div>
+          <span id="saConnBadge" class="badge badge-ban">CHƯA ĐĂNG NHẬP ADMIN SYNIXCHEATS.CLICK</span>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">BASE URL SERVER AUTH</label>
+            <input id="saBaseUrl" type="text" class="dark-input" value="https://synixcheats.click" />
+          </div>
+          <div>
+            <label class="field-label">APP ID (APPID)</label>
+            <input id="saAppId" type="text" class="dark-input" value="synix-server" />
+          </div>
+          <div>
+            <label class="field-label">OWNER ID (OWNERID)</label>
+            <input id="saOwnerId" type="text" class="dark-input" value="synix-cheats" />
+          </div>
+          <div>
+            <label class="field-label">VERSION</label>
+            <input id="saVersion" type="text" class="dark-input" value="1.0" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">TÀI KHOẢN ADMIN TRÊN SYNIXCHEATS.CLICK</label>
+            <input id="saUser" type="text" class="dark-input" placeholder="Nhập username đăng nhập synixcheats.click..." />
+          </div>
+          <div>
+            <label class="field-label">MẬT KHẨU ADMIN TRÊN SYNIXCHEATS.CLICK</label>
+            <input id="saPass" type="password" class="dark-input" placeholder="Nhập mật khẩu đăng nhập synixcheats.click..." />
+          </div>
+          <div>
+            <label class="field-label">ENDPOINT TẠO KEY (ĐỂ TRỐNG = TỰ ĐỘNG QUÉT TỪ DASHBOARD)</label>
+            <input id="saCustomUrl" type="text" class="dark-input" placeholder="Tự động phát hiện khi đăng nhập" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+          <button id="saveSynixAuthBtn" type="button" class="cta-btn" style="max-width:290px;">Lưu & Đăng Nhập synixcheats.click →</button>
+          <button id="testSynixCreateBtn" type="button" class="footer-pill" style="height:46px;padding:0 18px;border-color:rgba(169,255,73,0.45);color:var(--lime);">Tạo Thử 1 Key Thật (1 Day)</button>
+        </div>
+
+        <div id="saStatusLog" style="margin-top:14px;padding:12px;border-radius:10px;background:#0a0d12;border:1px solid rgba(255,255,255,0.07);font-family:Consolas,monospace;font-size:12.5px;color:#c5f78b;white-space:pre-wrap;">Đang chờ cấu hình tài khoản Admin synixcheats.click...</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: KEYS -->
+    <div id="tabKeys" class="tab-pane">
+      <div class="panel-box">
+        <div class="card-eyebrow" style="margin-bottom:6px;">TẠO LÔ KEY THỦ CÔNG (KHÔNG CẦN VƯỢT LINK)</div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label">GAME</label>
+            <select id="mkGame" class="dark-input"></select>
+          </div>
+          <div>
+            <label class="field-label">THỜI HẠN (GIỜ)</label>
+            <input id="mkHours" type="number" class="dark-input" value="24" min="1" />
+          </div>
+          <div>
+            <label class="field-label">SỐ THIẾT BỊ (HWID)</label>
+            <input id="mkDevs" type="number" class="dark-input" value="1" min="1" />
+          </div>
+          <div>
+            <label class="field-label">CẤP KEY</label>
+            <input id="mkTier" type="text" class="dark-input" value="VIP" />
+          </div>
+          <div>
+            <label class="field-label">SỐ LƯỢNG</label>
+            <input id="mkCount" type="number" class="dark-input" value="1" min="1" max="50" />
+          </div>
+        </div>
+        <button id="createKeysBtn" type="button" class="cta-btn" style="max-width:240px;">Tạo Key Ngay</button>
+        <div id="createdOut" style="margin-top:12px;font-family:Consolas,monospace;color:var(--lime);font-size:13px;white-space:pre-wrap;"></div>
+      </div>
+
+      <div class="panel-box">
+        <div class="card-eyebrow" style="margin-bottom:10px;">DANH SÁCH KEY GẦN NHẤT (TƯƠNG THÍCH /license_api.php)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã Key</th>
+                <th>Game / App ID</th>
+                <th>Cấp</th>
+                <th>HWID</th>
+                <th>Nguồn</th>
+                <th>Hết hạn</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="keysTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB UPLOADS (MAX 10GB CHUNKED STREAMING) -->
+    <div id="tabUploads" class="tab-pane" style="display:none;">
+      <div class="panel-box">
+        <div class="card-eyebrow">UPLOAD FILE DUNG LƯỢNG LỚN (TỐI ĐA 10 GB / FILE)</div>
+        <p class="card-subtitle" style="margin-bottom:16px;">
+          Hỗ trợ mọi định dạng (<code>.apk</code>, <code>.xapk</code>, <code>.apkm</code>, <code>.zip</code>, <code>.rar</code>, <code>.exe</code>, <code>.pak</code>, <code>.obb</code>) lên tới <strong>10 GB</strong> bằng công nghệ cắt luồng 16MB/chunk không giới hạn băng thông và tự gắn vào mục <strong>Tải Tất Cả ApkMod</strong>.
+        </p>
+
+        <input id="upFileInput" type="file" style="display:none;" />
+        <div id="dropZone" class="drop-zone">
+          <div style="font-size:15px;font-weight:800;color:#ffffff;margin-bottom:4px;" id="pickedFileLabel">
+            Kéo thả file vào đây hoặc bấm để chọn file từ máy tính
+          </div>
+          <div style="font-size:12px;color:var(--text-sub);" id="pickedFileSize">
+            Giới hạn tối đa: 10.00 GB / file • Hỗ trợ tải xuống đa luồng IDM / Resume
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">TÊN HIỂN THỊ (BỎ TRỐNG SẼ LẤY TÊN FILE)</label>
+            <input id="upTitle" type="text" class="dark-input" placeholder="VD: SYNIX CHEATS KERNEL APK v4.0" />
+          </div>
+          <div>
+            <label class="field-label">MÔ TẢ NGẮN</label>
+            <input id="upSub" type="text" class="dark-input" placeholder="VD: Android 11 - 17 • Kernel 4.9+" />
+          </div>
+          <div>
+            <label class="field-label">NHÃN TAG</label>
+            <input id="upTag" type="text" class="dark-input" value="ROOT / KERNEL" />
+          </div>
+        </div>
+
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#dfe5f2;cursor:pointer;margin-bottom:16px;">
+          <input id="upAddModal" type="checkbox" checked style="width:16px;height:16px;accent-color:#a9ff49;" />
+          <span>Tự động hiển thị file này trong nút <strong>"Tải Tất Cả ApkMod"</strong> ngoài trang chủ GetKey</span>
+        </label>
+
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button id="startUploadBtn" type="button" class="cta-btn" style="max-width:260px;">Bắt đầu Upload File →</button>
+          <button id="cancelUploadBtn" type="button" class="footer-pill" style="display:none;padding:0 16px;height:46px;color:#ff808d;border-color:rgba(255,86,102,0.4);">Hủy Upload</button>
+        </div>
+
+        <div id="upProgWrap" class="up-prog-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;">
+            <span id="upStatusTxt" style="color:var(--lime);">Đang tải lên...</span>
+            <span id="upPctTxt">0%</span>
+          </div>
+          <div class="up-bar-bg"><div id="upBarFill" class="up-bar-fill"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-sub);">
+            <span id="upBytesTxt">0 MB / 0 MB</span>
+            <span id="upSpeedTxt">0 MB/s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="card-eyebrow" style="margin-bottom:10px;">DANH SÁCH FILE ĐÃ UPLOAD TRÊN MÁY CHỦ</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tiêu đề & Tên File</th>
+                <th>Tag</th>
+                <th>Dung lượng</th>
+                <th>Lượt tải</th>
+                <th>Ngày tải lên</th>
+                <th>Link & Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="uploadsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PROVIDERS -->
+    <div id="tabProviders" class="tab-pane" style="display:none;">
+      <div class="panel-box" style="border-color: rgba(169,255,73,0.28);">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <div class="card-eyebrow">KẾT NỐI TRỰC TIẾP HTTPS://VUOTLINK.IM/</div>
+            <div style="font-size:13px;color:var(--text-sub);margin-top:2px;">
+              Lấy mã API Token tại <code>https://vuotlink.im/member/tools/api</code> và dán vào ô dưới để kích hoạt link rút gọn thật.
+            </div>
+          </div>
+          <span id="vlStatusBadge" class="badge badge-ban">CHƯA ĐIỀN API TOKEN (ĐANG CHẠY GATE TEST)</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label class="field-label">API TOKEN VUOTLINK.IM</label>
+            <input id="vlTokenInput" type="text" class="dark-input" placeholder="Dán API Token từ vuotlink.im/member/tools/api..." />
+          </div>
+          <div>
+            <label class="field-label">TÊN MIỀN RÚT GỌN RIÊNG (&domain= - BỎ TRỐNG NẾU MẶC ĐỊNH)</label>
+            <input id="vlDomainInput" type="text" class="dark-input" placeholder="VD: vuotlink.im (bỏ trống dùng mặc định)" />
+          </div>
+          <div>
+            <label class="field-label">GIỚI HẠN LƯỢT GET KEY / NGÀY / IP</label>
+            <input id="vlLimitInput" type="number" class="dark-input" value="2" min="1" max="50" />
+          </div>
+        </div>
+        <button id="quickSaveVlBtn" type="button" class="cta-btn" style="max-width:260px;">Lưu & Kích Hoạt VuotLink.im</button>
+      </div>
+
+      <div class="panel-box">
+        <div class="card-eyebrow">NHÀ CUNG CẤP VƯỢT LINK & MẬT KHẨU ADMIN</div>
+        <p class="card-subtitle" style="margin-bottom:14px;">
+          Khi <code>"sandbox": true</code> (hoặc chưa điền <code>apiToken</code>), web sẽ dùng cổng đếm ngược nội bộ để test ngay. Khi điền <code>apiToken</code> thật của OnTops / AZLink và đổi <code>"sandbox": false</code>, hệ thống sẽ tự gọi API rút gọn link thật.
+        </p>
+        <label class="field-label">CẤU HÌNH PROVIDERS (JSON)</label>
+        <textarea id="jsonProviders" class="code-area"></textarea>
+        <div style="margin-top:14px;max-width:320px;">
+          <label class="field-label">ĐỔI MẬT KHẨU ADMIN MỚI (BỎ TRỐNG NẾU GIỮ NGUYÊN)</label>
+          <input id="newAdminPw" type="password" class="dark-input" placeholder="Mật khẩu mới..." />
+        </div>
+        <button id="saveProvBtn" type="button" class="cta-btn" style="max-width:240px;margin-top:14px;">Lưu Cấu Hình Vượt Link</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: GAMES & PUBLISHERS -->
+    <div id="tabGames" class="tab-pane" style="display:none;">
+      <div class="panel-box">
+        <div class="card-eyebrow">CẤU HÌNH NHÀ PHÁT HÀNH (?admin=synix), DANH SÁCH GAME & LINK TẢI APKMOD</div>
+        <p class="card-subtitle" style="margin-bottom:14px;">Chỉnh sửa trực tiếp tên game, prefix key, link Telegram, Discord và danh sách tải ApkMod.</p>
+        <label class="field-label">PUBLISHERS (?admin=...)</label>
+        <textarea id="jsonPublishers" class="code-area" style="min-height:150px;margin-bottom:14px;"></textarea>
+        <label class="field-label">GAMES</label>
+        <textarea id="jsonGames" class="code-area" style="min-height:220px;margin-bottom:14px;"></textarea>
+        <label class="field-label">KHO TẢI TẤT CẢ APKMOD</label>
+        <textarea id="jsonDownloads" class="code-area" style="min-height:160px;margin-bottom:14px;"></textarea>
+        <button id="saveGamesBtn" type="button" class="cta-btn" style="max-width:240px;">Lưu Toàn Bộ Danh Sách</button>
+      </div>
+      <a href="/keys/free?admin=synix" class="footer-pill" style="margin-top:10px;width:100%;">← Quay về trang GetKey</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let token = localStorage.getItem("synix_admin_tok") || "";
+
+      async function api(url, method = "GET", body = null) {
+        const opts = {
+          method,
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }
+        };
+        if (body) opts.body = JSON.stringify(body);
+        const r = await fetch(url, opts);
+        return { status: r.status, data: await r.json() };
+      }
+
+      async function loadState() {
+        const res = await api("/api/admin/state");
+        if (res.status === 401 || !res.data.ok) {
+          document.getElementById("loginScreen").style.display = "flex";
+          document.getElementById("dashScreen").style.display = "none";
+          return;
+        }
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("dashScreen").style.display = "block";
+
+        const d = res.data;
+        document.getElementById("stTotal").textContent = d.stats.totalKeys;
+        document.getElementById("stActive").textContent = d.stats.activeKeys;
+        document.getElementById("stSess").textContent = d.stats.totalSessions;
+        document.getElementById("stGames").textContent = d.stats.gamesCount;
+
+        const mkGame = document.getElementById("mkGame");
+        mkGame.innerHTML = d.games.map((g) => `<option value="${g.id}">${g.name}</option>`).join("");
+
+        document.getElementById("jsonProviders").value = JSON.stringify(d.providers, null, 2);
+        if (d.synixRemote) {
+          const sr = d.synixRemote;
+          document.getElementById("saBaseUrl").value = sr.baseUrl || "https://synixcheats.click";
+          document.getElementById("saAppId").value = sr.appId || "synix-server";
+          document.getElementById("saOwnerId").value = sr.ownerId || "synix-cheats";
+          document.getElementById("saVersion").value = sr.version || "1.0";
+          document.getElementById("saUser").value = sr.adminUsername || "";
+          document.getElementById("saCustomUrl").value = sr.customCreateUrl || "";
+          const sb = document.getElementById("saConnBadge");
+          if (sr.connected) {
+            sb.className = "badge badge-ok";
+            sb.textContent = "ĐÃ KẾT NỐI LIVE SYNIXCHEATS.CLICK";
+          } else if (sr.hasPassword && sr.adminUsername) {
+            sb.className = "badge badge-ok";
+            sb.textContent = "ĐÃ LƯU TÀI KHOẢN (" + sr.adminUsername + ")";
+          } else {
+            sb.className = "badge badge-ban";
+            sb.textContent = "CHƯA ĐIỀN TÀI KHOẢN SYNIXCHEATS.CLICK";
+          }
+          document.getElementById("saStatusLog").textContent =
+            `Trạng thái: ${sr.lastStatus || "Sẵn sàng"}\n` +
+            `API Verify: ${sr.apiUrl}?action=verify | appid=${sr.appId} | ownerid=${sr.ownerId}\n` +
+            `Endpoints phát hiện: ${(sr.discoveredActions || []).join(", ") || "(sẽ tự quét ngay khi bấm Lưu & Đăng Nhập)"}`;
+        }
+        const vl = (d.providers || []).find((p) => p.id === "vuotlink") || (d.providers || [])[0];
+        if (vl) {
+          document.getElementById("vlTokenInput").value = vl.apiToken || "";
+          document.getElementById("vlDomainInput").value = vl.shortDomain || "";
+          document.getElementById("vlLimitInput").value = vl.dailyLimit || 2;
+          const b = document.getElementById("vlStatusBadge");
+          if (vl.apiToken && !vl.sandbox) {
+            b.className = "badge badge-ok";
+            b.textContent = "ĐANG KẾT NỐI API THẬT VUOTLINK.IM";
+          } else {
+            b.className = "badge badge-ban";
+            b.textContent = "CHƯA ĐIỀN API TOKEN (ĐANG CHẠY GATE TEST)";
+          }
+        }
+        document.getElementById("jsonPublishers").value = JSON.stringify(d.publishers, null, 2);
+        document.getElementById("jsonGames").value = JSON.stringify(d.games, null, 2);
+        document.getElementById("jsonDownloads").value = JSON.stringify(d.downloads, null, 2);
+
+        const tbody = document.getElementById("keysTbody");
+        const upBody = document.getElementById("uploadsTbody");
+        if (upBody) {
+          const fmtBytes = (b) => {
+            if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2) + " GB";
+            if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(2) + " MB";
+            if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+            return b + " B";
+          };
+          upBody.innerHTML = (d.uploads || []).map((u) => {
+            const fullUrl = window.location.origin + u.url;
+            return `
+              <tr>
+                <td>
+                  <div style="font-weight:700;color:#fff;">${u.title}</div>
+                  <div style="font-size:11px;color:#838c9e;font-family:Consolas,monospace;">${u.originalName}</div>
+                </td>
+                <td><span class="badge badge-ok">${u.tag || "FILE"}</span></td>
+                <td style="font-weight:700;color:var(--lime);">${fmtBytes(u.sizeBytes)}</td>
+                <td>${u.downloadsCount || 0}</td>
+                <td>${new Date(u.uploadedAt).toLocaleString("vi-VN")}</td>
+                <td>
+                  <button class="mini-act" onclick="navigator.clipboard.writeText('${fullUrl}');this.textContent='Đã copy!';setTimeout(()=>this.textContent='Copy Link',1400)">Copy Link</button>
+                  <a class="mini-act" href="${u.url}" style="text-decoration:none;display:inline-block;">Tải về</a>
+                  <button class="mini-act" style="color:#ff808d;" onclick="window._delUpload('${u.id}')">Xóa</button>
+                </td>
+              </tr>`;
+          }).join("") || `<tr><td colspan="6" style="color:#7d8594;text-align:center;padding:22px;">Chưa có file nào được upload.</td></tr>`;
+        }
+        tbody.innerHTML = d.keys.map((k) => {
+          const expired = Date.now() > k.expiresAt;
+          const badge = k.status !== "active"
+            ? `<span class="badge badge-ban">BANNED</span>`
+            : expired
+              ? `<span class="badge badge-ban">HẾT HẠN</span>`
+              : `<span class="badge badge-ok">ACTIVE</span>`;
+          return `
+            <tr>
+              <td style="font-family:Consolas,monospace;color:var(--lime);font-weight:700;">${k.key}</td>
+              <td>${k.gameName}<div style="font-size:10.5px;color:#7a8291;">AppID: ${k.appId}</div></td>
+              <td>${k.tier}</td>
+              <td>${k.hwids.length}/${k.maxDevices}</td>
+              <td>${k.source}</td>
+              <td>${new Date(k.expiresAt).toLocaleString("vi-VN")}</td>
+              <td>${badge}</td>
+              <td>
+                <button class="mini-act" onclick="window._keyAct('${k.key}','reset_hwid')">Reset HWID</button>
+                <button class="mini-act" onclick="window._keyAct('${k.key}','${k.status === "active" ? "ban" : "unban"}')">${k.status === "active" ? "Khóa" : "Mở"}</button>
+                <button class="mini-act" onclick="window._keyAct('${k.key}','delete')">Xóa</button>
+              </td>
+            </tr>`;
+        }).join("") || `<tr><td colspan="8" style="color:#7d8594;text-align:center;padding:22px;">Chưa có key nào được tạo.</td></tr>`;
+      }
+
+      window._keyAct = async function (key, action) {
+        await api("/api/admin/keys/action", "POST", { key, action });
+        loadState();
+      };
+
+      window._delUpload = async function (id) {
+        if (!confirm("Xóa vĩnh viễn file này khỏi máy chủ và danh sách tải?")) return;
+        await api("/api/admin/uploads/delete", "POST", { id });
+        loadState();
+      };
+
+      // 10GB Chunked File Uploader Logic
+      const MAX_10GB = 10 * 1024 * 1024 * 1024;
+      let selectedUploadFile = null;
+      let uploadAbortCtrl = null;
+      let activeUploadId = null;
+
+      const dropZone = document.getElementById("dropZone");
+      const fileInp = document.getElementById("upFileInput");
+
+      function fmtSize(b) {
+        if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2) + " GB";
+        if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(2) + " MB";
+        if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+        return b + " B";
+      }
+
+      function onPickFile(file) {
+        if (!file) return;
+        if (file.size > MAX_10GB) {
+          alert("File vượt quá giới hạn tối đa 10 GB (" + fmtSize(file.size) + ")!");
+          return;
+        }
+        selectedUploadFile = file;
+        document.getElementById("pickedFileLabel").textContent = "Đã chọn: " + file.name;
+        document.getElementById("pickedFileSize").textContent = "Dung lượng: " + fmtSize(file.size) + " • Sẵn sàng tải lên";
+        const titleEl = document.getElementById("upTitle");
+        if (!titleEl.value.trim()) titleEl.value = file.name;
+      }
+
+      dropZone.addEventListener("click", () => fileInp.click());
+      fileInp.addEventListener("change", (e) => onPickFile(e.target.files[0]));
+      dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+      dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+      dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) onPickFile(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById("cancelUploadBtn").addEventListener("click", async () => {
+        if (uploadAbortCtrl) uploadAbortCtrl.abort();
+        if (activeUploadId) {
+          await api("/api/admin/uploads/cancel", "POST", { uploadId: activeUploadId });
+          activeUploadId = null;
+        }
+      });
+
+      document.getElementById("startUploadBtn").addEventListener("click", async () => {
+        if (!selectedUploadFile) {
+          alert("Vui lòng chọn file cần upload trước!");
+          return;
+        }
+        if (selectedUploadFile.size > MAX_10GB) {
+          alert("File vượt quá giới hạn tối đa 10 GB!");
+          return;
+        }
+
+        const startBtn = document.getElementById("startUploadBtn");
+        const cancelBtn = document.getElementById("cancelUploadBtn");
+        const progWrap = document.getElementById("upProgWrap");
+        const barFill = document.getElementById("upBarFill");
+        const pctTxt = document.getElementById("upPctTxt");
+        const bytesTxt = document.getElementById("upBytesTxt");
+        const speedTxt = document.getElementById("upSpeedTxt");
+        const statusTxt = document.getElementById("upStatusTxt");
+
+        startBtn.disabled = true;
+        cancelBtn.style.display = "inline-flex";
+        progWrap.style.display = "block";
+        barFill.style.width = "0%";
+        pctTxt.textContent = "0%";
+        statusTxt.textContent = "Đang khởi tạo luồng upload...";
+
+        try {
+          const initRes = await api("/api/admin/uploads/init", "POST", {
+            fileName: selectedUploadFile.name,
+            fileSize: selectedUploadFile.size,
+            title: document.getElementById("upTitle").value.trim() || selectedUploadFile.name,
+            subtitle: document.getElementById("upSub").value.trim(),
+            tag: document.getElementById("upTag").value.trim() || "ROOT / KERNEL",
+            addToApkModal: document.getElementById("upAddModal").checked
+          });
+
+          if (!initRes.data.ok) {
+            throw new Error(initRes.data.error || "Không thể khởi tạo upload.");
+          }
+
+          activeUploadId = initRes.data.uploadId;
+          const chunkSize = initRes.data.chunkSize || (16 * 1024 * 1024);
+          const total = selectedUploadFile.size;
+          let offset = 0;
+          const t0 = performance.now();
+          uploadAbortCtrl = new AbortController();
+
+          statusTxt.textContent = "Đang truyền dữ liệu lên máy chủ...";
+
+          while (offset < total) {
+            const end = Math.min(total, offset + chunkSize);
+            const blob = selectedUploadFile.slice(offset, end);
+
+            const chunkResp = await fetch(
+              `/api/admin/uploads/chunk?uploadId=${encodeURIComponent(activeUploadId)}&offset=${offset}`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/octet-stream",
+                  Authorization: "Bearer " + token
+                },
+                body: blob,
+                signal: uploadAbortCtrl.signal
+              }
+            );
+            const chunkJson = await chunkResp.json();
+            if (!chunkJson.ok) {
+              throw new Error(chunkJson.error || "Lỗi truyền chunk dữ liệu.");
+            }
+
+            offset = chunkJson.receivedBytes;
+            const pct = Math.min(100, ((offset / total) * 100)).toFixed(1);
+            const elapsedSec = Math.max(0.05, (performance.now() - t0) / 1000);
+            const mbps = (offset / (1024 * 1024)) / elapsedSec;
+
+            barFill.style.width = pct + "%";
+            pctTxt.textContent = pct + "%";
+            bytesTxt.textContent = `${fmtSize(offset)} / ${fmtSize(total)}`;
+            speedTxt.textContent = `${mbps.toFixed(1)} MB/s`;
+          }
+
+          statusTxt.textContent = "Đang xác thực & xuất bản link tải...";
+          const doneRes = await api("/api/admin/uploads/complete", "POST", { uploadId: activeUploadId });
+          if (!doneRes.data.ok) {
+            throw new Error(doneRes.data.error || "Không thể hoàn tất file.");
+          }
+
+          activeUploadId = null;
+          statusTxt.textContent = "Upload hoàn tất 100%! Đã sẵn sàng tải xuống.";
+          selectedUploadFile = null;
+          fileInp.value = "";
+          document.getElementById("upTitle").value = "";
+          document.getElementById("upSub").value = "";
+          document.getElementById("pickedFileLabel").textContent = "Kéo thả file vào đây hoặc bấm để chọn file từ máy tính";
+          document.getElementById("pickedFileSize").textContent = "Giới hạn tối đa: 10.00 GB / file • Hỗ trợ tải xuống đa luồng IDM / Resume";
+          await loadState();
+        } catch (err) {
+          if (err.name === "AbortError") {
+            statusTxt.textContent = "Đã hủy tải lên.";
+          } else {
+            statusTxt.textContent = "Lỗi: " + err.message;
+            alert("Upload thất bại: " + err.message);
+          }
+        } finally {
+          startBtn.disabled = false;
+          cancelBtn.style.display = "none";
+          uploadAbortCtrl = null;
+        }
+      });
+
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        const pw = document.getElementById("adminPw").value;
+        const r = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pw })
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          const el = document.getElementById("loginErr");
+          el.textContent = d.error || "Sai mật khẩu.";
+          el.style.display = "block";
+          return;
+        }
+        token = d.token;
+        localStorage.setItem("synix_admin_tok", token);
+        loadState();
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        token = "";
+        localStorage.removeItem("synix_admin_tok");
+        loadState();
+      });
+
+      document.getElementById("resetQuotasBtn").addEventListener("click", async () => {
+        await api("/api/admin/keys/action", "POST", { action: "reset_quotas" });
+        alert("Đã reset toàn bộ giới hạn 2 lượt vượt link/ngày cho mọi IP!");
+      });
+
+      document.getElementById("createKeysBtn").addEventListener("click", async () => {
+        const res = await api("/api/admin/keys/create", "POST", {
+          gameId: document.getElementById("mkGame").value,
+          hours: Number(document.getElementById("mkHours").value),
+          maxDevices: Number(document.getElementById("mkDevs").value),
+          tier: document.getElementById("mkTier").value,
+          count: Number(document.getElementById("mkCount").value)
+        });
+        if (res.data.ok) {
+          document.getElementById("createdOut").textContent = "Key vừa tạo:\n" + res.data.created.join("\n");
+          loadState();
+        }
+      });
+
+      document.getElementById("saveSynixAuthBtn").addEventListener("click", async () => {
+        const logEl = document.getElementById("saStatusLog");
+        logEl.textContent = "Đang đăng nhập vào https://synixcheats.click/api.php?action=admin_login và đồng bộ API...";
+        const res = await api("/api/admin/synix-remote/save", "POST", {
+          baseUrl: document.getElementById("saBaseUrl").value.trim(),
+          appId: document.getElementById("saAppId").value.trim(),
+          ownerId: document.getElementById("saOwnerId").value.trim(),
+          version: document.getElementById("saVersion").value.trim(),
+          adminUsername: document.getElementById("saUser").value.trim(),
+          adminPassword: document.getElementById("saPass").value,
+          customCreateUrl: document.getElementById("saCustomUrl").value.trim()
+        });
+        if (!res.data.ok) {
+          logEl.textContent = "Lỗi kết nối synixcheats.click: " + (res.data.error || "Sai tài khoản/mật khẩu");
+          alert("Kết nối thất bại: " + (res.data.error || "Kiểm tra lại tài khoản/mật khẩu"));
+          return;
+        }
+        document.getElementById("saPass").value = "";
+        await loadState();
+        alert(res.data.message || "Đã kết nối synixcheats.click thành công!");
+      });
+
+      document.getElementById("testSynixCreateBtn").addEventListener("click", async () => {
+        const logEl = document.getElementById("saStatusLog");
+        logEl.textContent = "Đang gọi tạo thử 1 key SYNIX-XXXX-XXXX-XXXX trên synixcheats.click...";
+        const res = await api("/api/admin/synix-remote/test-create", "POST", {});
+        if (!res.data.ok) {
+          logEl.textContent = "Tạo thử thất bại: " + (res.data.error || "Lỗi không xác định");
+          alert("Lỗi tạo thử key: " + res.data.error);
+          return;
+        }
+        await loadState();
+        logEl.textContent =
+          `Tạo thử thành công!\nMã Key: ${res.data.key}\n` +
+          `Nguồn: ${res.data.remote ? "TRỰC TIẾP TỪ SYNIXCHEATS.CLICK (" + res.data.endpoint + ")" : res.data.note}`;
+      });
+
+      document.getElementById("quickSaveVlBtn").addEventListener("click", async () => {
+        try {
+          const providers = JSON.parse(document.getElementById("jsonProviders").value || "[]");
+          const tok = document.getElementById("vlTokenInput").value.trim();
+          const dom = document.getElementById("vlDomainInput").value.trim();
+          const lim = Math.max(1, Number(document.getElementById("vlLimitInput").value || 2));
+          if (providers.length === 0) {
+            providers.push({
+              id: "vuotlink",
+              name: "VuotLink.im",
+              badgeText: "VUOTLINK.IM",
+              siteUrl: "https://vuotlink.im/",
+              theme: "vuotlink",
+              dailyLimit: lim,
+              minWaitSec: 6,
+              sandbox: false,
+              apiToken: tok,
+              shortDomain: dom,
+              apiUrlTemplate: "https://vuotlink.im/api?api={TOKEN}&url={URL}",
+              enabled: true
+            });
+          } else {
+            providers[0].id = "vuotlink";
+            providers[0].name = "VuotLink.im";
+            providers[0].apiUrlTemplate = "https://vuotlink.im/api?api={TOKEN}&url={URL}";
+            providers[0].apiToken = tok;
+            providers[0].shortDomain = dom;
+            providers[0].dailyLimit = lim;
+            providers[0].sandbox = false;
+            providers[0].enabled = true;
+          }
+          const res = await api("/api/admin/save-config", "POST", { providers });
+          if (res.data.ok) {
+            alert(tok ? "Đã kết nối API Token VuotLink.im thành công!" : "Đã lưu cấu hình VuotLink.im!");
+            loadState();
+          }
+        } catch (e) {
+          alert("Lỗi lưu cấu hình: " + e.message);
+        }
+      });
+
+      document.getElementById("saveProvBtn").addEventListener("click", async () => {
+        try {
+          const providers = JSON.parse(document.getElementById("jsonProviders").value);
+          const newPassword = document.getElementById("newAdminPw").value.trim();
+          const res = await api("/api/admin/save-config", "POST", { providers, newPassword });
+          if (res.data.ok) {
+            alert("Đã lưu cấu hình vượt link thành công!");
+            document.getElementById("newAdminPw").value = "";
+            loadState();
+          }
+        } catch (e) {
+          alert("Lỗi cú pháp JSON: " + e.message);
+        }
+      });
+
+      document.getElementById("saveGamesBtn").addEventListener("click", async () => {
+        try {
+          const publishers = JSON.parse(document.getElementById("jsonPublishers").value);
+          const games = JSON.parse(document.getElementById("jsonGames").value);
+          const downloads = JSON.parse(document.getElementById("jsonDownloads").value);
+          const res = await api("/api/admin/save-config", "POST", { publishers, games, downloads });
+          if (res.data.ok) {
+            alert("Đã lưu cấu hình Game, Publisher & ApkMod thành công!");
+            loadState();
+          }
+        } catch (e) {
+          alert("Lỗi cú pháp JSON: " + e.message);
+        }
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach((p) => (p.style.display = "none"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).style.display = "block";
+        });
+      });
+
+      if (token) loadState();
+    })();
+  </script>
+</body>
+</html>

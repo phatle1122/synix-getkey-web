@@ -1,0 +1,14 @@
+# Dependencies & environment
+node_modules/
+.env
+.env.*
+
+# Runtime state, live API tokens & uploaded files
+data/db.json
+data/*.tmp
+uploads/*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

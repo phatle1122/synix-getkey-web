@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Phát Hành Key Miễn Phí — Synix Cheats</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="stylesheet" href="/styles.css?v=4" />
+</head>
+<body>
+  <div class="page-backdrop"></div>
+
+  <main class="portal-shell">
+    <!-- LEFT HERO -->
+    <section class="hero-left">
+      <div class="publisher-chip">
+        <div class="publisher-avatar">
+          <img id="pubAvatar" src="/assets/logo.png" alt="Publisher" />
+        </div>
+        <span id="pubName" class="publisher-name">SYNIX</span>
+      </div>
+
+      <div class="eyebrow-tag">
+        <span class="pulse-dot"></span>
+        <span>GETKEY MIỄN PHÍ</span>
+      </div>
+
+      <h1 class="hero-headline">
+        <span class="line-white">Chọn game.</span>
+        <span class="line-lime">Nhận key</span>
+        <span class="line-lime">ngay.</span>
+      </h1>
+    </section>
+
+    <!-- RIGHT PORTAL CARD -->
+    <section class="portal-card">
+      <!-- FORM VIEW -->
+      <div id="formView">
+        <div class="card-eyebrow">CỔNG PHÁT HÀNH KEY</div>
+        <h2 class="card-title">Tạo key miễn phí</h2>
+        <p class="card-subtitle">Chọn một game trong danh sách để tiếp tục.</p>
+
+        <div id="errBanner" class="error-banner"></div>
+
+        <label class="field-label">GAME CẦN TẠO</label>
+        <div id="gameDropdown" class="custom-select">
+          <button type="button" class="select-trigger" id="gameTrigger">
+            <span class="select-trigger-left">
+              <svg class="game-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+                <path d="M6 12h4M8 10v4"></path>
+                <circle cx="15.5" cy="11.5" r="1"></circle>
+                <circle cx="18" cy="13" r="1"></circle>
+              </svg>
+              <span id="gameSelectedText">Đang tải danh sách...</span>
+            </span>
+            <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="select-menu" id="gameMenu"></div>
+        </div>
+        <p class="field-hint">Danh sách được cấu hình riêng cho nhà phát hành này.</p>
+
+        <fieldset class="provider-fieldset">
+          <legend>Ấn vào để Get Key (Vượt 2 Link)</legend>
+          <div class="provider-note">
+            <span id="providerLimitText">Vượt đủ 2 link vuotlink.im để tự động tạo key từ Synix Auth</span>
+          </div>
+          <div class="steps-track">
+            <div class="step-pill active"><span class="step-num">1</span><span>Vượt Link 1/2</span></div>
+            <div class="step-pill"><span class="step-num">2</span><span>Vượt Link 2/2 → Nhận Key</span></div>
+          </div>
+          <div id="providerGrid" class="provider-grid"></div>
+        </fieldset>
+
+        <div class="params-row">
+          <div>
+            <label class="field-label" for="deviceInput">THIẾT BỊ</label>
+            <div class="device-input-wrap">
+              <input id="deviceInput" class="dark-input" type="number" min="1" max="2" value="1" />
+              <span class="device-unit">thiết bị</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">THỜI HẠN</label>
+            <div id="durationDropdown" class="custom-select">
+              <button type="button" class="select-trigger" id="durationTrigger">
+                <span id="durationSelectedText">1 Day</span>
+                <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="select-menu" id="durationMenu"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">CẤP KEY</label>
+            <div id="tierDropdown" class="custom-select">
+              <button type="button" class="select-trigger" id="tierTrigger">
+                <span id="tierSelectedText">VIP</span>
+                <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="select-menu" id="tierMenu"></div>
+            </div>
+          </div>
+        </div>
+
+        <button id="startKeyBtn" type="button" class="cta-btn">
+          <span>Ấn vào để Get Key</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <div class="status-notice">
+          <span class="pulse-dot"></span>
+          <span>Không đóng trang trong khi hệ thống đang chuyển bước.</span>
+        </div>
+      </div>
+
+      <!-- STEP 2 INTERMEDIATE VIEW (shown after completing Link 1/2) -->
+      <div id="step2View" style="display: none;">
+        <div class="card-eyebrow">HOÀN THÀNH BƯỚC 1 / 2</div>
+        <h2 class="card-title">Đã vượt xong Link 1/2</h2>
+        <p class="card-subtitle">Ấn nút bên dưới để vượt nốt Link 2/2 — hệ thống sẽ tự động tạo key trực tiếp từ Synix Cheats Auth.</p>
+
+        <div id="step2ErrBanner" class="error-banner"></div>
+
+        <div class="steps-track" style="margin-bottom: 16px;">
+          <div class="step-pill done"><span class="step-num">✓</span><span>Link 1/2 Hoàn tất</span></div>
+          <div class="step-pill active"><span class="step-num">2</span><span>Link 2/2 → Tạo Key</span></div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="k">GAME ĐÃ CHỌN</div>
+            <div id="s2Game" class="v">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="k">CẤU HÌNH KEY</div>
+            <div id="s2Config" class="v">VIP • 1 Day • 1 thiết bị</div>
+          </div>
+        </div>
+
+        <button id="continueStep2Btn" type="button" class="cta-btn" style="margin-bottom: 12px;">
+          <span>Ấn vào để vượt tiếp Link 2/2 (Nhận Key)</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <div class="status-notice">
+          <span class="pulse-dot"></span>
+          <span>Sau khi hoàn tất Link 2/2, mã key SYNIX-XXXX-XXXX-XXXX sẽ được cấp ngay.</span>
+        </div>
+      </div>
+
+      <!-- ISSUED KEY VIEW (shown after completing both links 2/2) -->
+      <div id="issuedView" style="display: none;">
+        <div class="card-eyebrow">ĐÃ VƯỢT ĐỦ 2/2 LINK • SYNIX CHEATS AUTH</div>
+        <h2 class="card-title">Key của bạn đã sẵn sàng</h2>
+        <p class="card-subtitle">Sao chép mã key bên dưới và dán vào menu đăng nhập trong ứng dụng.</p>
+
+        <div class="issued-box">
+          <span id="issuedKeyCode" class="issued-code">SYNIX-VIP-1D-000000</span>
+          <button id="copyKeyBtn" type="button" class="copy-mini-btn">Sao chép</button>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="k">GAME ÁP DỤNG</div>
+            <div id="metaGame" class="v">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="k">CẤP KEY & THIẾT BỊ</div>
+            <div id="metaTierDev" class="v">VIP • 1 thiết bị</div>
+          </div>
+          <div class="meta-item">
+            <div class="k">THỜI HẠN</div>
+            <div id="metaDuration" class="v">1 Day</div>
+          </div>
+          <div class="meta-item">
+            <div class="k">HẾT HẠN LÚC</div>
+            <div id="metaExpires" class="v">—</div>
+          </div>
+        </div>
+
+        <button id="newKeyBtn" type="button" class="cta-btn" style="margin-bottom: 16px;">
+          <span>Tạo thêm key khác</span>
+        </button>
+      </div>
+
+      <!-- FOOTER 3 PILLS -->
+      <div class="card-footer-actions">
+        <a id="btnTele" class="footer-pill" href="https://t.me/lisdexdevprime" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+          <span>Kênh Tele</span>
+        </a>
+
+        <a id="btnAdmin" class="footer-pill" href="/admin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Admin</span>
+        </a>
+
+        <button id="btnApkModal" type="button" class="footer-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>Tải Tất Cả ApkMod</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- APKMOD DOWNLOAD MODAL -->
+  <div id="apkModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="apkModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="card-eyebrow">DANH SÁCH BẢN BUILD</div>
+          <h3 id="apkModalTitle" style="font-size: 20px; font-weight: 800; margin-top: 2px;">Tải Tất Cả ApkMod</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="modal-close">&times;</button>
+      </div>
+      <div id="dlList" class="dl-list"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
