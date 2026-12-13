@@ -1592,10 +1592,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 12. Static assets inside public/ (never serve admin.html directly)
-    const safeRel = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, "");
-    const staticFile = path.resolve(PUBLIC_DIR, safeRel);
+    const relPath = pathname.replace(/^\/+/, "");
+    const staticFile = path.resolve(PUBLIC_DIR, relPath);
     const adminHtmlPath = path.resolve(PUBLIC_DIR, "admin.html");
     if (
+      relPath &&
       staticFile.toLowerCase() !== adminHtmlPath.toLowerCase() &&
       staticFile.startsWith(PUBLIC_DIR + path.sep) &&
       fs.existsSync(staticFile) &&
