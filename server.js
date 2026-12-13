@@ -68,9 +68,7 @@ const DEFAULT_DB = {
       enabled: true,
       maxDevicesAllowed: 2,
       durations: [
-        { label: "1 Day", hours: 24 },
-        { label: "12 Hours", hours: 12 },
-        { label: "3 Days", hours: 72 }
+        { label: "24 Hours", hours: 24 }
       ],
       tiers: ["VIP", "PREMIUM"]
     },
@@ -83,8 +81,7 @@ const DEFAULT_DB = {
       enabled: true,
       maxDevicesAllowed: 1,
       durations: [
-        { label: "1 Day", hours: 24 },
-        { label: "7 Days", hours: 168 }
+        { label: "24 Hours", hours: 24 }
       ],
       tiers: ["VIP"]
     },
@@ -97,9 +94,7 @@ const DEFAULT_DB = {
       enabled: true,
       maxDevicesAllowed: 2,
       durations: [
-        { label: "1 Day", hours: 24 },
-        { label: "6 Hours", hours: 6 },
-        { label: "3 Days", hours: 72 }
+        { label: "24 Hours", hours: 24 }
       ],
       tiers: ["VIP", "FREE"]
     }

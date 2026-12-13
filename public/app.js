@@ -73,7 +73,7 @@
     devInput.max = g.maxDevicesAllowed || 2;
     if (Number(devInput.value) > Number(devInput.max)) devInput.value = devInput.max;
 
-    state.selectedDuration = (g.durations && g.durations[0]?.label) || "1 Day";
+    state.selectedDuration = (g.durations && g.durations[0]?.label) || "24 Hours";
     state.selectedTier = (g.tiers && g.tiers[0]) || "VIP";
 
     renderGames();
@@ -82,7 +82,7 @@
   }
 
   function renderDurations() {
-    const durs = state.selectedGame?.durations || [{ label: "1 Day", hours: 24 }];
+    const durs = state.selectedGame?.durations || [{ label: "24 Hours", hours: 24 }];
     document.getElementById("durationSelectedText").textContent = state.selectedDuration;
     durDD.menu.innerHTML = "";
     durs.forEach((d) => {
