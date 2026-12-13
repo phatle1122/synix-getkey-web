@@ -113,7 +113,7 @@ const DEFAULT_DB = {
       theme: "vuotlink",
       dailyLimit: 2,
       requiredSteps: 2,
-      minWaitSec: 6,
+      minWaitSec: process.env.VUOTLINK_MIN_WAIT_SEC !== undefined ? Math.max(0, Number(process.env.VUOTLINK_MIN_WAIT_SEC) || 0) : 0,
       sandbox: false,
       apiToken: process.env.VUOTLINK_API_TOKEN || "",
       shortDomain: "",
@@ -914,7 +914,7 @@ const server = http.createServer(async (req, res) => {
         requiredSteps,
         currentStep: 1,
         completedStep: 0,
-        minWaitSec: Number(provider.minWaitSec || 6),
+        minWaitSec: Math.max(0, Number(provider.minWaitSec ?? 0) || 0),
         createdAt: now,
         stepStartedAt: now,
         completedAt: null,
@@ -1012,7 +1012,7 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === "POST" && parts[3] === "unlock") {
         const elapsed = (Date.now() - stepStart) / 1000;
-        if (elapsed + 0.4 < sess.minWaitSec) {
+        if (sess.minWaitSec > 0 && elapsed + 0.4 < sess.minWaitSec) {
           return sendJson(res, 403, {
             ok: false,
             error: `Vui lòng chờ đủ ${Math.ceil(sess.minWaitSec - elapsed)} giây để xác thực Link ${stepNum}/${sess.requiredSteps || 2}.`
@@ -1051,7 +1051,7 @@ const server = http.createServer(async (req, res) => {
 
       const stepStart = sess.stepStartedAt || sess.createdAt;
       const elapsed = (Date.now() - stepStart) / 1000;
-      if (elapsed + 0.4 < sess.minWaitSec) {
+      if (sess.minWaitSec > 0 && elapsed + 0.4 < sess.minWaitSec) {
         res.writeHead(302, { Location: `/keys/free?admin=${sess.adminSlug}&err=${encodeURIComponent(`Phát hiện bỏ qua bước vượt Link ${step}/${requiredSteps} quá nhanh (Anti-Bypass)!`)}` });
         res.end();
         return;
