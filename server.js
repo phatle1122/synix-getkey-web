@@ -27,15 +27,15 @@ const DEFAULT_DB = {
   requiredLinksCount: 2,
   synixRemote: {
     enabled: true,
-    baseUrl: "https://synixcheats.click",
-    apiUrl: "https://synixcheats.click/license_api.php",
+    baseUrl: process.env.SYNIX_BASE_URL || "https://synixcheats.click",
+    apiUrl: (process.env.SYNIX_BASE_URL || "https://synixcheats.click").replace(/\/+$/, "") + "/license_api.php",
     appName: "Synix Cheats Auth",
-    appId: "synix-server",
-    ownerId: "synix-cheats",
-    version: "1.0",
-    adminUsername: "",
-    adminPassword: "",
-    customCreateUrl: "",
+    appId: process.env.SYNIX_APP_ID || "synix-server",
+    ownerId: process.env.SYNIX_OWNER_ID || "synix-cheats",
+    version: process.env.SYNIX_VERSION || "1.0",
+    adminUsername: process.env.SYNIX_ADMIN_USER || "",
+    adminPassword: process.env.SYNIX_ADMIN_PASS || "",
+    customCreateUrl: process.env.SYNIX_CREATE_URL || "",
     sessionCookie: "",
     discoveredActions: [],
     lastStatus: "Chưa nhập tài khoản Admin synixcheats.click"
@@ -159,6 +159,15 @@ function loadDb() {
     const parsed = JSON.parse(fs.readFileSync(DB_PATH, "utf8"));
     const merged = Object.assign(structuredClone(DEFAULT_DB), parsed);
     merged.synixRemote = Object.assign(structuredClone(DEFAULT_DB.synixRemote), parsed.synixRemote || {});
+    if (!merged.synixRemote.adminUsername && process.env.SYNIX_ADMIN_USER) {
+      merged.synixRemote.adminUsername = process.env.SYNIX_ADMIN_USER;
+    }
+    if (!merged.synixRemote.adminPassword && process.env.SYNIX_ADMIN_PASS) {
+      merged.synixRemote.adminPassword = process.env.SYNIX_ADMIN_PASS;
+    }
+    if (!merged.synixRemote.customCreateUrl && process.env.SYNIX_CREATE_URL) {
+      merged.synixRemote.customCreateUrl = process.env.SYNIX_CREATE_URL;
+    }
     return merged;
   } catch {
     return structuredClone(DEFAULT_DB);
@@ -271,7 +280,7 @@ function readBody(req) {
   });
 }
 
-function httpRawRequest(targetUrl, { method = "GET", headers = {}, body = null, timeout = 12000 } = {}) {
+function httpRawRequest(targetUrl, { method = "GET", headers = {}, body = null, timeout = 12000, followRedirects = false, _hops = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const u = new URL(targetUrl);
     const client = u.protocol === "https:" ? https : http;
@@ -301,15 +310,39 @@ function httpRawRequest(targetUrl, { method = "GET", headers = {}, body = null, 
       (res) => {
         const chunks = [];
         res.on("data", (d) => chunks.push(d));
-        res.on("end", () => {
+        res.on("end", async () => {
+          const status = res.statusCode || 0;
+          const loc = res.headers.location;
+          if (followRedirects && status >= 300 && status < 400 && loc && _hops < 5) {
+            try {
+              const nextUrl = new URL(loc, targetUrl).toString();
+              const nextHeaders = Object.assign({}, headers);
+              const nextCookie = extractCookies(res.headers["set-cookie"], headers.Cookie || headers.cookie || "");
+              if (nextCookie) nextHeaders.Cookie = nextCookie;
+              const redirected = await httpRawRequest(nextUrl, {
+                method: status === 307 || status === 308 ? method : "GET",
+                headers: nextHeaders,
+                body: status === 307 || status === 308 ? body : null,
+                timeout,
+                followRedirects: true,
+                _hops: _hops + 1
+              });
+              const mergedCookie = extractCookies(redirected.headers["set-cookie"], nextCookie);
+              if (mergedCookie) redirected._cookieJar = mergedCookie;
+              return resolve(redirected);
+            } catch (err) {
+              return reject(err);
+            }
+          }
           const text = Buffer.concat(chunks).toString("utf8");
           let json = null;
           try {
             json = JSON.parse(text);
           } catch {}
           resolve({
-            status: res.statusCode || 0,
+            status,
             headers: res.headers,
+            _cookieJar: extractCookies(res.headers["set-cookie"], headers.Cookie || headers.cookie || ""),
             text,
             json
           });
@@ -374,9 +407,9 @@ async function synixRemoteLoginAndDiscover() {
     throw new Error("Chưa cấu hình Tài khoản / Mật khẩu Admin của synixcheats.click tại trang /admin.");
   }
 
-  // Step 1: GET / to pick up initial PHPSESSID if any
-  const initResp = await httpRawRequest(`${baseUrl}/`);
-  let cookie = extractCookies(initResp.headers["set-cookie"], "");
+  // Step 1: GET /admin.php (follow redirects) to pick up initial PHPSESSID if any
+  const initResp = await httpRawRequest(`${baseUrl}/admin.php`, { followRedirects: true });
+  let cookie = extractCookies(initResp.headers["set-cookie"], initResp._cookieJar || "");
 
   // Step 2: POST /api.php?action=admin_login
   const formBody = new URLSearchParams({
@@ -390,7 +423,7 @@ async function synixRemoteLoginAndDiscover() {
       "Content-Type": "application/x-www-form-urlencoded",
       Cookie: cookie,
       Origin: baseUrl,
-      Referer: `${baseUrl}/`
+      Referer: `${baseUrl}/admin.php`
     },
     body: formBody
   });
@@ -401,10 +434,11 @@ async function synixRemoteLoginAndDiscover() {
     throw new Error(`Đăng nhập synixcheats.click thất bại: ${lj.message || lj.error || loginResp.text.slice(0, 120)}`);
   }
 
-  // Step 3: Fetch authenticated dashboard HTML and auto-discover all api.php / license_api.php actions
-  const dashResp = await httpRawRequest(`${baseUrl}/`, {
+  // Step 3: Fetch authenticated dashboard HTML (/admin.php) and auto-discover all api.php / license_api.php actions
+  const dashResp = await httpRawRequest(`${baseUrl}/admin.php`, {
     method: "GET",
-    headers: { Cookie: cookie, Referer: `${baseUrl}/` }
+    headers: { Cookie: cookie, Referer: `${baseUrl}/admin.php` },
+    followRedirects: true
   });
   const decodedHtml = deobfuscateSynixJs(dashResp.text);
   const endpointMatches = [
@@ -1537,4 +1571,9 @@ server.keepAliveTimeout = 65000;
 server.listen(PORT, () => {
   console.log(`[SYNIX PORTAL] Running on http://localhost:${PORT}/keys/free?admin=synix`);
   console.log(`[SYNIX ADMIN]  Dashboard on http://localhost:${PORT}/admin (Default password: synix123)`);
+  if (db.synixRemote.adminUsername && db.synixRemote.adminPassword) {
+    synixRemoteLoginAndDiscover()
+      .then((d) => console.log(`[SYNIX REMOTE] Connected as ${db.synixRemote.adminUsername} (${d.uniqueActions.length} actions)`))
+      .catch((err) => console.error(`[SYNIX REMOTE] Auto-login failed: ${err.message}`));
+  }
 });
