@@ -619,10 +619,10 @@ html, body {
   display: none;
 }
 
-/* FOOTER 3 ACTION BUTTONS */
+/* FOOTER 2 ACTION BUTTONS */
 .card-footer-actions {
   display: grid;
-  grid-template-columns: 0.9fr 0.88fr 1.22fr;
+  grid-template-columns: 1fr 1.25fr;
   gap: 8px;
 }
 

@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const { URL } = require("url");
 
 const PORT = Number(process.env.PORT || 3000);
+const ADMIN_PATH = "/" + (String(process.env.ADMIN_PATH || "admin").replace(/^\/+|\/+$/g, "") || "admin");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
 const UPLOADS_DIR = path.join(__dirname, "uploads");
@@ -23,7 +24,7 @@ function hashPassword(pw, salt = "synix_salt_v1") {
 const DEFAULT_DB = {
   secret: crypto.randomBytes(32).toString("hex"),
   adminUser: "admin",
-  adminPassHash: hashPassword("synix123"),
+  adminPassHash: hashPassword(process.env.ADMIN_PASSWORD || "synix123"),
   requiredLinksCount: 2,
   synixRemote: {
     enabled: true,
@@ -163,6 +164,9 @@ function loadDb() {
     if (!merged.synixRemote.customCreateUrl && process.env.SYNIX_CREATE_URL) {
       merged.synixRemote.customCreateUrl = process.env.SYNIX_CREATE_URL;
     }
+    if (process.env.ADMIN_PASSWORD) {
+      merged.adminPassHash = hashPassword(process.env.ADMIN_PASSWORD);
+    }
     return merged;
   } catch {
     return structuredClone(DEFAULT_DB);
@@ -177,6 +181,7 @@ function saveDb() {
 }
 
 const adminTokens = new Map();
+const adminLoginFailures = new Map();
 const pendingUploads = new Map();
 
 function sanitizeFileName(name) {
@@ -745,8 +750,9 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // 4. Admin Dashboard UI (/admin)
-    if (req.method === "GET" && (pathname === "/admin" || pathname === "/admin/")) {
+    // 4. Private Admin Dashboard UI
+    if (req.method === "GET" && (pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`)) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
       serveFile(res, path.join(PUBLIC_DIR, "admin.html"));
       return;
     }
@@ -825,7 +831,16 @@ const server = http.createServer(async (req, res) => {
     // 5. Public Portal Config API
     if (req.method === "GET" && pathname === "/api/portal") {
       const slug = (parsedUrl.searchParams.get("admin") || "synix").toLowerCase();
-      const publisher = db.publishers[slug] || db.publishers.synix || Object.values(db.publishers)[0];
+      const rawPub = db.publishers[slug] || db.publishers.synix || Object.values(db.publishers)[0];
+      const publisher = rawPub
+        ? {
+            slug: rawPub.slug,
+            name: rawPub.name,
+            avatar: rawPub.avatar,
+            telegramUrl: rawPub.telegramUrl,
+            apkPortalTitle: rawPub.apkPortalTitle
+          }
+        : null;
       const games = db.games.filter((g) => g.enabled);
       const requiredSteps = Math.max(1, Number(db.requiredLinksCount || 2));
       const providers = db.providers
@@ -1202,13 +1217,24 @@ const server = http.createServer(async (req, res) => {
 
     // 11. Admin APIs
     if (req.method === "POST" && pathname === "/api/admin/login") {
+      const now = Date.now();
+      const failState = adminLoginFailures.get(ip);
+      if (failState && failState.blockedUntil > now) {
+        return sendJson(res, 429, { ok: false, error: "Thử sai quá nhiều lần. Vui lòng chờ 10 phút." });
+      }
       const body = await readBody(req);
       const pw = String(body.password || "");
       if (hashPassword(pw) !== db.adminPassHash) {
+        const nextCount = (failState?.count || 0) + 1;
+        adminLoginFailures.set(ip, {
+          count: nextCount,
+          blockedUntil: nextCount >= 5 ? now + 10 * 60 * 1000 : 0
+        });
         return sendJson(res, 401, { ok: false, error: "Mật khẩu quản trị không đúng." });
       }
+      adminLoginFailures.delete(ip);
       const tok = crypto.randomBytes(24).toString("hex");
-      adminTokens.set(tok, Date.now() + 24 * 3600 * 1000);
+      adminTokens.set(tok, now + 24 * 3600 * 1000);
       return sendJson(res, 200, { ok: true, token: tok });
     }
 
@@ -1565,10 +1591,16 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    // 12. Static assets inside public/
+    // 12. Static assets inside public/ (never serve admin.html directly)
     const safeRel = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, "");
-    const staticFile = path.join(PUBLIC_DIR, safeRel);
-    if (staticFile.startsWith(PUBLIC_DIR) && fs.existsSync(staticFile) && !fs.statSync(staticFile).isDirectory()) {
+    const staticFile = path.resolve(PUBLIC_DIR, safeRel);
+    const adminHtmlPath = path.resolve(PUBLIC_DIR, "admin.html");
+    if (
+      staticFile.toLowerCase() !== adminHtmlPath.toLowerCase() &&
+      staticFile.startsWith(PUBLIC_DIR + path.sep) &&
+      fs.existsSync(staticFile) &&
+      !fs.statSync(staticFile).isDirectory()
+    ) {
       serveFile(res, staticFile);
       return;
     }
@@ -1586,7 +1618,7 @@ server.keepAliveTimeout = 65000;
 
 server.listen(PORT, () => {
   console.log(`[SYNIX PORTAL] Running on http://localhost:${PORT}/keys/free?admin=synix`);
-  console.log(`[SYNIX ADMIN]  Dashboard on http://localhost:${PORT}/admin (Default password: synix123)`);
+  console.log(`[SYNIX ADMIN]  Private admin panel active on ${ADMIN_PATH}`);
   if (db.synixRemote.adminUsername && db.synixRemote.adminPassword) {
     synixRemoteLoginAndDiscover()
       .then((d) => console.log(`[SYNIX REMOTE] Connected as ${db.synixRemote.adminUsername} (${d.uniqueActions.length} actions)`))

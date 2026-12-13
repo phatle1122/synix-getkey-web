@@ -185,7 +185,6 @@
     document.getElementById("pubName").textContent = data.publisher.name || "SYNIX";
     if (data.publisher.avatar) document.getElementById("pubAvatar").src = data.publisher.avatar;
     if (data.publisher.telegramUrl) document.getElementById("btnTele").href = data.publisher.telegramUrl;
-    document.getElementById("btnAdmin").href = "/admin";
 
     state.games = data.games || [];
     state.providers = data.providers || [];
