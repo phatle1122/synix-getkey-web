@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản Trị Hệ Thống GetKey — Synix Cheats</title>
   <link rel="icon" type="image/png" href="/assets/logo.png" />
-  <link rel="stylesheet" href="/styles.css?v=6" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
   <style>
     .admin-wrap {
       position: relative;
@@ -64,9 +64,9 @@
       cursor: pointer;
     }
     .tab-btn.active {
-      background: rgba(169, 255, 73, 0.14);
+      background: rgba(244, 63, 94, 0.16);
       border-color: var(--lime-border);
-      color: var(--lime);
+      color: #fda4af;
     }
     .panel-box {
       background: var(--card-bg);
@@ -100,8 +100,8 @@
       font-size: 11px;
       font-weight: 700;
     }
-    .badge-ok { background: rgba(169, 255, 73, 0.14); color: var(--lime); }
-    .badge-ban { background: rgba(255, 86, 102, 0.16); color: #ff808d; }
+    .badge-ok { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .badge-ban { background: rgba(255, 159, 67, 0.16); color: #fbbf24; }
     .mini-act {
       background: #0d1117;
       border: 1px solid rgba(255,255,255,0.1);
@@ -122,20 +122,20 @@
     .code-area {
       width: 100%;
       min-height: 240px;
-      background: #0a0d11;
+      background: #0a090e;
       border: 1px solid rgba(255,255,255,0.1);
       border-radius: 12px;
       padding: 14px;
-      color: #d6f5b0;
+      color: #fecdd3;
       font-family: Consolas, monospace;
       font-size: 12.5px;
       line-height: 1.5;
       outline: none;
     }
     .drop-zone {
-      border: 2px dashed rgba(169, 255, 73, 0.35);
+      border: 2px dashed rgba(244, 63, 94, 0.38);
       border-radius: 14px;
-      background: rgba(169, 255, 73, 0.04);
+      background: rgba(244, 63, 94, 0.05);
       padding: 28px 20px;
       text-align: center;
       cursor: pointer;
@@ -144,12 +144,12 @@
     }
     .drop-zone:hover, .drop-zone.dragover {
       border-color: var(--lime);
-      background: rgba(169, 255, 73, 0.10);
+      background: rgba(244, 63, 94, 0.12);
     }
     .up-prog-wrap {
       display: none;
-      background: #0b0f14;
-      border: 1px solid rgba(169, 255, 73, 0.3);
+      background: #0b0a10;
+      border: 1px solid rgba(244, 63, 94, 0.34);
       border-radius: 12px;
       padding: 14px 16px;
       margin-top: 14px;
@@ -165,7 +165,7 @@
     .up-bar-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #88e636, #c2ff6e);
+      background: linear-gradient(90deg, #e11d48, #fb7185);
       transition: width 0.18s linear;
     }
     @media (max-width: 760px) {
@@ -224,7 +224,7 @@
 
     <!-- TAB SYNIX AUTH REMOTE SERVER -->
     <div id="tabSynixAuth" class="tab-pane" style="display:none;">
-      <div class="panel-box" style="border-color: rgba(169,255,73,0.32);">
+      <div class="panel-box" style="border-color: rgba(244,63,94,0.34);">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div>
             <div class="card-eyebrow">ĐẤU NỐI SERVER AUTH CHÍNH THỨC (SYNIXCHEATS.CLICK)</div>
@@ -272,10 +272,10 @@
 
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
           <button id="saveSynixAuthBtn" type="button" class="cta-btn" style="max-width:290px;">Lưu & Đăng Nhập synixcheats.click →</button>
-          <button id="testSynixCreateBtn" type="button" class="footer-pill" style="height:46px;padding:0 18px;border-color:rgba(169,255,73,0.45);color:var(--lime);">Tạo Thử 1 Key Thật (1 Day)</button>
+          <button id="testSynixCreateBtn" type="button" class="footer-pill" style="height:46px;padding:0 18px;border-color:rgba(244,63,94,0.48);color:var(--lime);">Tạo Thử 1 Key Thật (1 Day)</button>
         </div>
 
-        <div id="saStatusLog" style="margin-top:14px;padding:12px;border-radius:10px;background:#0a0d12;border:1px solid rgba(255,255,255,0.07);font-family:Consolas,monospace;font-size:12.5px;color:#c5f78b;white-space:pre-wrap;">Đang chờ cấu hình tài khoản Admin synixcheats.click...</div>
+        <div id="saStatusLog" style="margin-top:14px;padding:12px;border-radius:10px;background:#0a090e;border:1px solid rgba(255,255,255,0.07);font-family:Consolas,monospace;font-size:12.5px;color:#fecdd3;white-space:pre-wrap;">Đang chờ cấu hình tài khoản Admin synixcheats.click...</div>
       </div>
     </div>
 
@@ -365,7 +365,7 @@
         </div>
 
         <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#dfe5f2;cursor:pointer;margin-bottom:16px;">
-          <input id="upAddModal" type="checkbox" checked style="width:16px;height:16px;accent-color:#a9ff49;" />
+          <input id="upAddModal" type="checkbox" checked style="width:16px;height:16px;accent-color:#f43f5e;" />
           <span>Tự động hiển thị file này trong nút <strong>"Tải Tất Cả ApkMod"</strong> ngoài trang chủ GetKey</span>
         </label>
 
@@ -409,7 +409,7 @@
 
     <!-- TAB 2: PROVIDERS -->
     <div id="tabProviders" class="tab-pane" style="display:none;">
-      <div class="panel-box" style="border-color: rgba(169,255,73,0.28);">
+      <div class="panel-box" style="border-color: rgba(244,63,94,0.30);">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
           <div>
             <div class="card-eyebrow">KẾT NỐI TRỰC TIẾP HTTPS://VUOTLINK.IM/</div>
