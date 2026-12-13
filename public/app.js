@@ -27,24 +27,6 @@
 
   if (errMsg) showError(errMsg);
 
-  function providerLogoSvg(theme, badgeText) {
-    if (theme === "ontops") {
-      return `
-        <svg width="76" height="26" viewBox="0 0 110 38" fill="none">
-          <circle cx="55" cy="13" r="10" stroke="#ef3b3b" stroke-width="2.4" fill="rgba(239,59,59,0.12)"/>
-          <path d="M55 6L60 17H50L55 6Z" fill="#ffffff"/>
-          <circle cx="55" cy="14" r="2.2" fill="#ef3b3b"/>
-          <text x="55" y="34" text-anchor="middle" fill="#ef4444" font-size="10.5" font-weight="800" letter-spacing="0.8">${badgeText || "ONTOLINK"}</text>
-        </svg>`;
-    }
-    return `
-      <svg width="84" height="26" viewBox="0 0 120 38" fill="none">
-        <rect x="20" y="7" width="22" height="22" rx="6" fill="#18998b"/>
-        <text x="31" y="23" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">A</text>
-        <text x="49" y="23" fill="#23b5a5" font-size="14.5" font-weight="800">${badgeText || "AZLink"}</text>
-      </svg>`;
-  }
-
   function setupDropdown(rootId, triggerId, menuId) {
     const root = document.getElementById(rootId);
     const trigger = document.getElementById(triggerId);
@@ -143,7 +125,6 @@
     const origHtml = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = `<span>Đang kết nối vuotlink.im...</span>`;
-    document.querySelectorAll(".getkey-direct-card").forEach((c) => (c.disabled = true));
 
     try {
       const devices = Number(document.getElementById("deviceInput").value || 1);
@@ -164,7 +145,6 @@
         showError(data.error || "Không thể khởi tạo link nhận key.");
         btn.disabled = false;
         btn.innerHTML = origHtml;
-        document.querySelectorAll(".getkey-direct-card").forEach((c) => (c.disabled = false));
         return;
       }
       window.location.href = data.redirectUrl;
@@ -172,59 +152,7 @@
       showError("Lỗi kết nối tới máy chủ phát hành key.");
       btn.disabled = false;
       btn.innerHTML = origHtml;
-      document.querySelectorAll(".getkey-direct-card").forEach((c) => (c.disabled = false));
     }
-  }
-
-  function renderProviders() {
-    const grid = document.getElementById("providerGrid");
-    grid.innerHTML = "";
-    const maxLim = state.providers[0]?.dailyLimit || 2;
-    const reqSteps = state.providers[0]?.requiredSteps || 2;
-    document.getElementById("providerLimitText").textContent = `Vượt đủ ${reqSteps} link vuotlink.im nhận 1 Key Auth • Tối đa ${maxLim} key/ngày`;
-
-    state.providers.forEach((p) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isExhausted = p.remaining <= 0;
-      btn.className = "getkey-direct-card" + (isExhausted ? " disabled" : "");
-      btn.innerHTML = `
-        <div class="gk-left">
-          <div class="gk-icon-box">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-          </div>
-          <div>
-            <div class="gk-title">Ấn vào để Get Key (Bước 1/${reqSteps})</div>
-            <div class="gk-sub">
-              <span class="gk-domain-tag">vuotlink.im</span>
-              <span>•</span>
-              <span>Synix Cheats Auth</span>
-            </div>
-          </div>
-        </div>
-        <div class="gk-right">
-          <span class="gk-quota">${p.remaining}/${p.dailyLimit} key</span>
-          <span class="gk-arrow">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="7" y1="17" x2="17" y2="7"></line>
-              <polyline points="7 7 17 7 17 17"></polyline>
-            </svg>
-          </span>
-        </div>
-      `;
-      btn.addEventListener("click", () => {
-        if (isExhausted) {
-          showError(`Bạn đã nhận đủ ${p.dailyLimit}/${p.dailyLimit} key hôm nay qua ${p.name}.`);
-          return;
-        }
-        state.selectedProviderId = p.id;
-        triggerGetKeyFlow(p.id);
-      });
-      grid.appendChild(btn);
-    });
   }
 
   function renderDownloads(title) {
@@ -268,7 +196,6 @@
     }
     const availProv = state.providers.find((p) => p.remaining > 0) || state.providers[0];
     if (availProv) state.selectedProviderId = availProv.id;
-    renderProviders();
     renderDownloads(data.publisher.apkPortalTitle);
 
     if (issuedSid) {
