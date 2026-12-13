@@ -454,16 +454,91 @@
     <!-- TAB 3: GAMES & PUBLISHERS -->
     <div id="tabGames" class="tab-pane" style="display:none;">
       <div class="panel-box">
-        <div class="card-eyebrow">CẤU HÌNH NHÀ PHÁT HÀNH (?admin=synix), DANH SÁCH GAME & LINK TẢI APKMOD</div>
-        <p class="card-subtitle" style="margin-bottom:14px;">Chỉnh sửa trực tiếp tên game, prefix key, link Telegram, Discord và danh sách tải ApkMod.</p>
-        <label class="field-label">PUBLISHERS (?admin=...)</label>
-        <textarea id="jsonPublishers" class="code-area" style="min-height:150px;margin-bottom:14px;"></textarea>
-        <label class="field-label">GAMES</label>
-        <textarea id="jsonGames" class="code-area" style="min-height:220px;margin-bottom:14px;"></textarea>
-        <label class="field-label">KHO TẢI TẤT CẢ APKMOD</label>
-        <textarea id="jsonDownloads" class="code-area" style="min-height:160px;margin-bottom:14px;"></textarea>
-        <button id="saveGamesBtn" type="button" class="cta-btn" style="max-width:240px;">Lưu Toàn Bộ Danh Sách</button>
+        <div class="card-eyebrow">QUẢN LÝ SẢN PHẨM / GAME TRÊN PORTAL GETKEY</div>
+        <p class="card-subtitle" style="margin-bottom:14px;">Thêm mới, sửa tên sản phẩm, ẩn/hiện hoặc xóa sản phẩm hiển thị ở mục chọn game (mặc định khóa 1 máy • 24 Hours • VIP).</p>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">TÊN SẢN PHẨM / GAME MỚI</label>
+            <input id="newGameName" type="text" class="dark-input" placeholder="VD: SYNIX KERNEL APK [ Root ]" />
+          </div>
+          <div>
+            <label class="field-label">CHỮ ĐẦU KEY (PREFIX)</label>
+            <input id="newGamePrefix" type="text" class="dark-input" value="SYNIX" />
+          </div>
+          <div>
+            <label class="field-label">APP ID</label>
+            <input id="newGameAppId" type="text" class="dark-input" value="synix-server" />
+          </div>
+        </div>
+        <button id="addGameBtn" type="button" class="cta-btn" style="max-width:240px;margin-bottom:18px;">+ Thêm Sản Phẩm</button>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tên Sản Phẩm (sửa trực tiếp)</th>
+                <th style="width:120px;">Prefix</th>
+                <th style="width:130px;">Trạng thái</th>
+                <th style="width:230px;">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="gamesVisualList"></tbody>
+          </table>
+        </div>
       </div>
+
+      <div class="panel-box">
+        <div class="card-eyebrow">QUẢN LÝ KHO TẢI TẤT CẢ APKMOD</div>
+        <p class="card-subtitle" style="margin-bottom:14px;">Thêm, đổi tên hoặc xóa các mục hiển thị khi khách bấm nút "Tải Tất Cả ApkMod".</p>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">TÊN BẢN BUILD</label>
+            <input id="newDlTitle" type="text" class="dark-input" placeholder="VD: SYNIX CHEATS APK v4.1" />
+          </div>
+          <div>
+            <label class="field-label">MÔ TẢ NGẮN</label>
+            <input id="newDlSub" type="text" class="dark-input" placeholder="VD: Android 11 - 17 • No Root" />
+          </div>
+          <div>
+            <label class="field-label">NHÃN TAG</label>
+            <input id="newDlTag" type="text" class="dark-input" placeholder="VD: APKMOD" />
+          </div>
+          <div>
+            <label class="field-label">LINK TẢI / DISCORD / TELE</label>
+            <input id="newDlUrl" type="text" class="dark-input" placeholder="https://..." />
+          </div>
+        </div>
+        <button id="addDlBtn" type="button" class="cta-btn" style="max-width:240px;margin-bottom:18px;">+ Thêm Mục Tải</button>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tên & Mô tả</th>
+                <th style="width:130px;">Tag</th>
+                <th>Link tải</th>
+                <th style="width:160px;">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="downloadsVisualList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <details class="panel-box">
+        <summary style="cursor:pointer;font-weight:800;font-size:13px;color:var(--lime);">Cấu hình JSON nâng cao (Publishers, Games & ApkMod thô)</summary>
+        <div style="margin-top:14px;">
+          <label class="field-label">PUBLISHERS (?admin=...)</label>
+          <textarea id="jsonPublishers" class="code-area" style="min-height:150px;margin-bottom:14px;"></textarea>
+          <label class="field-label">GAMES</label>
+          <textarea id="jsonGames" class="code-area" style="min-height:220px;margin-bottom:14px;"></textarea>
+          <label class="field-label">KHO TẢI TẤT CẢ APKMOD</label>
+          <textarea id="jsonDownloads" class="code-area" style="min-height:160px;margin-bottom:14px;"></textarea>
+          <button id="saveGamesBtn" type="button" class="cta-btn" style="max-width:240px;">Lưu Toàn Bộ JSON</button>
+        </div>
+      </details>
       <a href="/keys/free?admin=synix" class="footer-pill" style="margin-top:10px;width:100%;">← Quay về trang GetKey</a>
     </div>
   </div>
@@ -471,6 +546,9 @@
   <script>
     (function () {
       let token = localStorage.getItem("synix_admin_tok") || "";
+      let currentGames = [];
+      let currentDownloads = [];
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
       async function api(url, method = "GET", body = null) {
         const opts = {
@@ -540,9 +618,12 @@
             b.textContent = "CHƯA ĐIỀN API TOKEN (ĐANG CHẠY GATE TEST)";
           }
         }
+        currentGames = Array.isArray(d.games) ? d.games : [];
+        currentDownloads = Array.isArray(d.downloads) ? d.downloads : [];
         document.getElementById("jsonPublishers").value = JSON.stringify(d.publishers, null, 2);
-        document.getElementById("jsonGames").value = JSON.stringify(d.games, null, 2);
-        document.getElementById("jsonDownloads").value = JSON.stringify(d.downloads, null, 2);
+        document.getElementById("jsonGames").value = JSON.stringify(currentGames, null, 2);
+        document.getElementById("jsonDownloads").value = JSON.stringify(currentDownloads, null, 2);
+        renderVisualCatalog();
 
         const tbody = document.getElementById("keysTbody");
         const upBody = document.getElementById("uploadsTbody");
@@ -597,6 +678,139 @@
             </tr>`;
         }).join("") || `<tr><td colspan="8" style="color:#7d8594;text-align:center;padding:22px;">Chưa có key nào được tạo.</td></tr>`;
       }
+
+      function renderVisualCatalog() {
+        const gBody = document.getElementById("gamesVisualList");
+        if (gBody) {
+          gBody.innerHTML = currentGames.map((g, idx) => `
+            <tr>
+              <td><input id="gName_${idx}" type="text" class="dark-input" value="${esc(g.name)}" style="height:36px;font-size:12.5px;" /></td>
+              <td><input id="gPrefix_${idx}" type="text" class="dark-input" value="${esc(g.keyPrefix || "SYNIX")}" style="height:36px;font-size:12.5px;" /></td>
+              <td><span class="badge ${g.enabled !== false ? "badge-ok" : "badge-ban"}">${g.enabled !== false ? "ĐANG MỞ" : "ĐANG ẨN"}</span></td>
+              <td>
+                <button class="mini-act" type="button" onclick="window._saveGameRow(${idx})">Lưu tên</button>
+                <button class="mini-act" type="button" onclick="window._toggleGameRow(${idx})">${g.enabled !== false ? "Ẩn" : "Hiện"}</button>
+                <button class="mini-act" type="button" style="color:#ff808d;" onclick="window._delGameRow(${idx})">Xóa</button>
+              </td>
+            </tr>
+          `).join("") || `<tr><td colspan="4" style="color:#7d8594;text-align:center;padding:18px;">Chưa có sản phẩm nào.</td></tr>`;
+        }
+
+        const dBody = document.getElementById("downloadsVisualList");
+        if (dBody) {
+          dBody.innerHTML = currentDownloads.map((dl, idx) => `
+            <tr>
+              <td>
+                <input id="dTitle_${idx}" type="text" class="dark-input" value="${esc(dl.title)}" style="height:34px;font-size:12.5px;margin-bottom:6px;" />
+                <input id="dSub_${idx}" type="text" class="dark-input" value="${esc(dl.subtitle || "")}" placeholder="Mô tả..." style="height:32px;font-size:11.5px;" />
+              </td>
+              <td><input id="dTag_${idx}" type="text" class="dark-input" value="${esc(dl.tag || "APKMOD")}" style="height:34px;font-size:12px;" /></td>
+              <td><input id="dUrl_${idx}" type="text" class="dark-input" value="${esc(dl.url || "")}" style="height:34px;font-size:12px;" /></td>
+              <td>
+                <button class="mini-act" type="button" onclick="window._saveDlRow(${idx})">Lưu</button>
+                <button class="mini-act" type="button" style="color:#ff808d;" onclick="window._delDlRow(${idx})">Xóa</button>
+              </td>
+            </tr>
+          `).join("") || `<tr><td colspan="4" style="color:#7d8594;text-align:center;padding:18px;">Chưa có mục tải nào.</td></tr>`;
+        }
+      }
+
+      async function persistCatalog(gamesList, downloadsList) {
+        const res = await api("/api/admin/save-config", "POST", {
+          games: gamesList,
+          downloads: downloadsList
+        });
+        if (!res.data.ok) throw new Error(res.data.error || "Không lưu được cấu hình.");
+        await loadState();
+      }
+
+      window._saveGameRow = async function (idx) {
+        const g = currentGames[idx];
+        if (!g) return;
+        const name = document.getElementById(`gName_${idx}`).value.trim();
+        const prefix = document.getElementById(`gPrefix_${idx}`).value.trim().toUpperCase() || "SYNIX";
+        if (!name) return alert("Tên sản phẩm không được để trống!");
+        g.name = name;
+        g.keyPrefix = prefix;
+        await persistCatalog(currentGames, currentDownloads);
+      };
+
+      window._toggleGameRow = async function (idx) {
+        const g = currentGames[idx];
+        if (!g) return;
+        g.enabled = g.enabled === false;
+        await persistCatalog(currentGames, currentDownloads);
+      };
+
+      window._delGameRow = async function (idx) {
+        const g = currentGames[idx];
+        if (!g) return;
+        if (!confirm(`Xóa sản phẩm "${g.name}" khỏi danh sách GetKey?`)) return;
+        currentGames.splice(idx, 1);
+        await persistCatalog(currentGames, currentDownloads);
+      };
+
+      window._saveDlRow = async function (idx) {
+        const dl = currentDownloads[idx];
+        if (!dl) return;
+        const title = document.getElementById(`dTitle_${idx}`).value.trim();
+        if (!title) return alert("Tên bản build không được để trống!");
+        dl.title = title;
+        dl.subtitle = document.getElementById(`dSub_${idx}`).value.trim();
+        dl.tag = document.getElementById(`dTag_${idx}`).value.trim() || "APKMOD";
+        dl.url = document.getElementById(`dUrl_${idx}`).value.trim() || "#";
+        await persistCatalog(currentGames, currentDownloads);
+      };
+
+      window._delDlRow = async function (idx) {
+        const dl = currentDownloads[idx];
+        if (!dl) return;
+        if (!confirm(`Xóa mục tải "${dl.title}"?`)) return;
+        currentDownloads.splice(idx, 1);
+        await persistCatalog(currentGames, currentDownloads);
+      };
+
+      document.getElementById("addGameBtn").addEventListener("click", async () => {
+        const name = document.getElementById("newGameName").value.trim();
+        const keyPrefix = document.getElementById("newGamePrefix").value.trim().toUpperCase() || "SYNIX";
+        const appId = document.getElementById("newGameAppId").value.trim() || "synix-server";
+        if (!name) return alert("Nhập tên sản phẩm / game!");
+        const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "product";
+        const id = `${slugBase}-${Date.now().toString(36).slice(-4)}`;
+        currentGames.push({
+          id,
+          appId,
+          name,
+          keyPrefix,
+          Publisher: "all",
+          enabled: true,
+          maxDevicesAllowed: 1,
+          durations: [{ label: "24 Hours", hours: 24 }],
+          tiers: ["VIP"]
+        });
+        document.getElementById("newGameName").value = "";
+        await persistCatalog(currentGames, currentDownloads);
+      });
+
+      document.getElementById("addDlBtn").addEventListener("click", async () => {
+        const title = document.getElementById("newDlTitle").value.trim();
+        const subtitle = document.getElementById("newDlSub").value.trim();
+        const tag = document.getElementById("newDlTag").value.trim() || "APKMOD";
+        const url = document.getElementById("newDlUrl").value.trim() || "https://discord.gg/umNE9S9q7V";
+        if (!title) return alert("Nhập tên bản build!");
+        currentDownloads.push({
+          id: "dl-" + Date.now().toString(36),
+          title,
+          subtitle,
+          tag,
+          url
+        });
+        document.getElementById("newDlTitle").value = "";
+        document.getElementById("newDlSub").value = "";
+        document.getElementById("newDlTag").value = "";
+        document.getElementById("newDlUrl").value = "";
+        await persistCatalog(currentGames, currentDownloads);
+      });
 
       window._keyAct = async function (key, action) {
         await api("/api/admin/keys/action", "POST", { key, action });
