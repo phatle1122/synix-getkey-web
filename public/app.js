@@ -300,6 +300,17 @@
     triggerGetKeyFlow(state.selectedProviderId);
   });
 
+  const devInputEl = document.getElementById("deviceInput");
+  const clampDevices = (nextVal) => {
+    const min = Number(devInputEl.min || 1);
+    const max = Number(devInputEl.max || 2);
+    const val = Math.max(min, Math.min(max, Number(nextVal) || min));
+    devInputEl.value = val;
+  };
+  document.getElementById("devDecBtn")?.addEventListener("click", () => clampDevices(Number(devInputEl.value) - 1));
+  document.getElementById("devIncBtn")?.addEventListener("click", () => clampDevices(Number(devInputEl.value) + 1));
+  devInputEl.addEventListener("change", () => clampDevices(devInputEl.value));
+
   // Modal handlers
   const modal = document.getElementById("apkModal");
   document.getElementById("btnApkModal").addEventListener("click", () => modal.classList.add("show"));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cổng Phát Hành Key Miễn Phí — Synix Cheats</title>
   <link rel="icon" type="image/png" href="/assets/logo.png" />
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
   <div class="page-backdrop"></div>
@@ -13,16 +13,22 @@
   <main class="portal-shell">
     <!-- LEFT HERO -->
     <section class="hero-left">
-      <div class="publisher-chip">
-        <div class="publisher-avatar">
-          <img id="pubAvatar" src="/assets/logo.png" alt="Publisher" />
+      <div class="hero-top-row">
+        <div class="publisher-chip">
+          <div class="publisher-avatar">
+            <img id="pubAvatar" src="/assets/logo.png" alt="Publisher" />
+          </div>
+          <div class="publisher-meta">
+            <span id="pubName" class="publisher-name">SYNIX</span>
+            <span class="publisher-sub">OFFICIAL KEY PORTAL</span>
+          </div>
         </div>
-        <span id="pubName" class="publisher-name">SYNIX</span>
+        <span class="online-badge"><span class="pulse-dot"></span>AUTH ONLINE</span>
       </div>
 
       <div class="eyebrow-tag">
         <span class="pulse-dot"></span>
-        <span>GETKEY MIỄN PHÍ</span>
+        <span>GETKEY MIỄN PHÍ • 24H</span>
       </div>
 
       <h1 class="hero-headline">
@@ -30,6 +36,25 @@
         <span class="line-lime">Nhận key</span>
         <span class="line-lime">ngay.</span>
       </h1>
+
+      <p class="hero-desc">
+        Cấp phát license 24 giờ tự động, đồng bộ HWID trực tiếp với hệ thống xác thực Synix Cheats Auth.
+      </p>
+
+      <div class="hero-pillars">
+        <div class="pillar-item">
+          <span class="pillar-k">THỜI HẠN</span>
+          <span class="pillar-v">24 Giờ / Lượt</span>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-k">XÁC THỰC</span>
+          <span class="pillar-v">Auto HWID Sync</span>
+        </div>
+        <div class="pillar-item">
+          <span class="pillar-k">CẤP PHÁT</span>
+          <span class="pillar-v">Tức Thì 24/7</span>
+        </div>
+      </div>
     </section>
 
     <!-- RIGHT PORTAL CARD -->
@@ -65,9 +90,11 @@
         <div class="params-row">
           <div>
             <label class="field-label" for="deviceInput">THIẾT BỊ</label>
-            <div class="device-input-wrap">
-              <input id="deviceInput" class="dark-input" type="number" min="1" max="2" value="1" />
-              <span class="device-unit">thiết bị</span>
+            <div class="device-stepper">
+              <button id="devDecBtn" type="button" class="stepper-btn" aria-label="Giảm thiết bị">−</button>
+              <input id="deviceInput" class="stepper-input" type="number" min="1" max="2" value="1" />
+              <span class="device-unit">máy</span>
+              <button id="devIncBtn" type="button" class="stepper-btn" aria-label="Tăng thiết bị">+</button>
             </div>
           </div>
 
